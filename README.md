@@ -8,7 +8,8 @@ No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated f
 - [x] Synthetic catalog with deliberate near-duplicates (same product in several colors / materials, consecutive SKUs)
 - [x] Retrieval eval set v1: 54 questions, 9 categories, expected SKUs computed from structured filters, reviewed by a domain expert (v0 kept for history)
 - [x] Experiment 1: BM25 vs embeddings (Ollama `nomic-embed-text`) vs hybrid (RRF)
-- [ ] Experiment 2: query router (SKU lookup, variant family, size normalization) — dev set done, held-out pending
+- [x] Experiment 2: query router (SKU lookup, variant family, size normalization) on the dev set
+- [ ] Held-out retrieval set written by hand (20 questions)
 - [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
 - [ ] Docker
 
@@ -64,10 +65,20 @@ Findings:
 ## Experiment 2 — query router (`rag/query.py`)
 A SKU in the query is looked up, not searched (plus its `family_id` when the customer asks for other colors). Sizes are normalized (`1-1/2 inch` → `1.5 in`). Everything else goes to the base retriever.
 
-| | R@5 | R@10 | MRR | P@5 |
-|---|---|---|---|---|
-| BM25 | 0.83 | 0.88 | 0.83 | 0.67 |
-| BM25 + router | 0.99 | 1.00 | 0.98 | 0.85 |
+Full run (`python run_retrieval.py`, all six variants):
+
+| method | R@5 | R@10 | MRR | P@5 | use_case P@5 |
+|---|---|---|---|---|---|
+| BM25 | 0.83 | 0.88 | 0.83 | 0.65 | 0.60 |
+| Embeddings | 0.32 | 0.50 | 0.41 | 0.52 | 0.40 |
+| Hybrid (RRF) | 0.68 | 0.77 | 0.66 | 0.63 | 0.57 |
+| **BM25 + router** | **0.99** | **1.00** | **0.98** | **0.85** | **0.90** |
+| Embeddings + router | 0.77 | 0.86 | 0.77 | 0.52 | 0.40 |
+| Hybrid + router | 0.91 | 0.98 | 0.87 | 0.68 | 0.65 |
+
+Decision: **BM25 + router** is the retriever for the generation stage. Embeddings add nothing here, not even on `intent` (R30, "water" vs the catalog's "moisture", fails in every variant).
+
+Caveat on that decision: the catalog descriptions and the dev questions come from the same templates, which favours lexical search. The held-out set, written by hand, is the real test of whether embeddings are dispensable.
 
 ⚠️ The dev set is now **saturated** and the router was designed while looking at it. These numbers are optimistic until confirmed on a held-out set written independently.
 
