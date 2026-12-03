@@ -7,7 +7,7 @@ No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated f
 ## Status
 - [x] Synthetic catalog with deliberate near-duplicates (same product in several colors / materials, consecutive SKUs)
 - [x] Retrieval eval set v1: 54 questions, 9 categories, expected SKUs computed from structured filters, reviewed by a domain expert (v0 kept for history)
-- [ ] Baselines: BM25 vs embeddings (Ollama) vs hybrid (RRF) — recall@k, MRR, per category
+- [ ] Experiment 1: BM25 vs embeddings (Ollama `nomic-embed-text`) vs hybrid (RRF) — BM25 done, embeddings pending
 - [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
 - [ ] Docker
 
@@ -41,6 +41,24 @@ v0 was generated from templates. A review with someone who handles real customer
 - Size + color queries are usually ambiguous (several materials match): the system should **list options or ask**, not pick one. This added `expected_behavior`.
 - Synonym-only queries lacked context: rewritten as use cases ("protect the wiring in my car").
 - Out-of-catalog doubled, adding near misses (2" heat shrink when the largest is 1"), where RAG systems tend to invent products.
+
+## Experiment 1 — BM25 baseline (`python run_retrieval.py --methods bm25`)
+| category | R@5 | R@10 | MRR | P@5 |
+|---|---|---|---|---|
+| sku_exact | 1.00 | 1.00 | 1.00 | - |
+| sku_variants | 0.26 | 0.26 | 1.00 | - |
+| descriptive | 0.88 | 1.00 | 0.81 | - |
+| use_case | - | - | 0.69 | 0.62 |
+| intent | - | - | - | 0.75 |
+| spec_filter | 0.84 | 0.94 | 0.80 | - |
+| comparison | 1.00 | 1.00 | 1.00 | - |
+| typo | 0.83 | 0.83 | 0.67 | - |
+| **ALL** | **0.83** | **0.88** | **0.83** | **0.67** |
+
+First error analysis:
+- **sku_variants**: the queried SKU ranks first, but its siblings share no words with the question. That is a structured lookup (same `family_id`), not a search problem.
+- **use_case / typo**: customers write `1/4 inch`, the catalog says `0.25 in`. Lexical search can't match fractions to decimals.
+- `heatshrink` written as one word misses `heat shrink`.
 
 ## Reproduce
 ```bash

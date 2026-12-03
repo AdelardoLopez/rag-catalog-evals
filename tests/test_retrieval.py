@@ -1,0 +1,33 @@
+from rag.metrics import mrr, precision_at_k, recall_at_k, score_question
+from rag.retrievers import BM25Retriever, rrf, tokenize
+
+
+def test_tokenize_joins_sku_without_hyphen():
+    assert "cmx1043" in tokenize("Is CMX-1043 in stock?")
+    assert "cmx1043" in tokenize("Is CMX1043 in stock?")
+    assert "0.25" in tokenize("0.25 in diameter")
+
+
+def test_metrics():
+    assert recall_at_k(["a", "b", "c"], {"a", "z"}, 2) == 0.5
+    assert mrr(["x", "a"], {"a"}) == 0.5
+    assert mrr(["x"], {"a"}) == 0.0
+    assert precision_at_k(["a", "b", "x", "y", "z"], {"a", "b"}, 5) == 0.4
+
+
+def test_rrf_rewards_agreement():
+    fused = rrf([[("a", 9), ("b", 5)], [("b", 0.9), ("c", 0.8)]], k=3)
+    assert fused[0][0] == "b"
+
+
+def test_score_question_modes():
+    cats = {"A": "Grommets", "B": "Wire Duct"}
+    q = {"relevance": "category", "expected_category": "Grommets", "expected_skus": []}
+    assert score_question(q, ["A", "B"], cats)["precision@5"] == 0.5
+    q = {"relevance": "none", "expected_skus": []}
+    assert all(v is None for v in score_question(q, ["A"], cats).values())
+
+
+def test_bm25_finds_exact_sku():
+    r = BM25Retriever(["CMX-1", "CMX-2"], ["CMX-1 | red zip tie", "CMX-2 | blue zip tie"])
+    assert r.search("price of CMX-2", 1)[0][0] == "CMX-2"

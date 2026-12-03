@@ -1,0 +1,101 @@
+"""Tres retrievers con la misma interfaz: search(query, k) -> [(sku, score), ...]
+
+- BM25: léxico. Debería ganar en SKUs y erratas de SKU, y perder en sinónimos.
+- Embeddings (Ollama, nomic-embed-text): semántico. Debería ganar en casos de uso
+  e intención, y confundir SKUs vecinos (CMX-1042 vs CMX-1043 son "casi iguales").
+- Híbrido RRF: fusiona rankings, no puntuaciones (BM25 y coseno no son comparables).
+"""
+import hashlib
+import json
+import re
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+from rank_bm25 import BM25Okapi
+
+TOKEN = re.compile(r"[a-z0-9]+(?:\.[0-9]+)?")
+
+
+def tokenize(text):
+    text = text.lower()
+    toks = TOKEN.findall(text)
+    # "CMX-1043" -> también "cmx1043", para que "CMX1043" (sin guion) case igual
+    toks += [a + b for a, b in re.findall(r"\b([a-z]+)-(\d+)\b", text)]
+    return toks
+
+
+class BM25Retriever:
+    name = "bm25"
+
+    def __init__(self, skus, texts):
+        self.skus = skus
+        self.bm25 = BM25Okapi([tokenize(t) for t in texts])
+
+    def search(self, query, k=10):
+        scores = self.bm25.get_scores(tokenize(query))
+        idx = np.argsort(-scores)[:k]
+        return [(self.skus[i], float(scores[i])) for i in idx]
+
+
+class OllamaEmbedder:
+    """nomic-embed-text necesita prefijos de tarea: sin ellos el retrieval empeora mucho."""
+
+    def __init__(self, model="nomic-embed-text", url="http://localhost:11434", cache_dir="results/.emb_cache"):
+        self.model, self.url = model, url.rstrip("/")
+        self.cache_dir = Path(cache_dir)
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def _post(self, texts):
+        body = json.dumps({"model": self.model, "input": texts}).encode()
+        req = urllib.request.Request(f"{self.url}/api/embed", data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.loads(r.read())["embeddings"]
+
+    def embed(self, texts, kind, batch=32):
+        prefix = "search_document: " if kind == "doc" else "search_query: "
+        texts = [prefix + t for t in texts]
+        key = hashlib.sha256((self.model + "\n".join(texts)).encode()).hexdigest()[:16]
+        cache = self.cache_dir / f"{kind}_{key}.npy"
+        if cache.exists():
+            return np.load(cache)
+        out = []
+        for i in range(0, len(texts), batch):
+            out.extend(self._post(texts[i:i + batch]))
+        arr = np.asarray(out, dtype=np.float32)
+        arr /= np.linalg.norm(arr, axis=1, keepdims=True)
+        np.save(cache, arr)
+        return arr
+
+
+class EmbeddingRetriever:
+    name = "embed"
+
+    def __init__(self, skus, texts, embedder):
+        self.skus, self.embedder = skus, embedder
+        self.doc_vecs = embedder.embed(texts, "doc")
+
+    def search(self, query, k=10):
+        q = self.embedder.embed([query], "query")[0]
+        scores = self.doc_vecs @ q
+        idx = np.argsort(-scores)[:k]
+        return [(self.skus[i], float(scores[i])) for i in idx]
+
+
+def rrf(rankings, k=10, c=60):
+    """Reciprocal Rank Fusion: score(d) = sum 1 / (c + rank_d). c=60 es el valor del paper."""
+    scores = {}
+    for ranking in rankings:
+        for rank, (sku, _) in enumerate(ranking, start=1):
+            scores[sku] = scores.get(sku, 0.0) + 1.0 / (c + rank)
+    return sorted(scores.items(), key=lambda x: -x[1])[:k]
+
+
+class HybridRetriever:
+    name = "hybrid"
+
+    def __init__(self, retrievers, depth=50):
+        self.retrievers, self.depth = retrievers, depth
+
+    def search(self, query, k=10):
+        return rrf([r.search(query, self.depth) for r in self.retrievers], k=k)

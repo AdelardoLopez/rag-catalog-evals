@@ -1,2 +1,4 @@
 pyyaml
 pytest
+rank-bm25
+numpy
