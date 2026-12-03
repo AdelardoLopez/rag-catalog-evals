@@ -29,5 +29,7 @@ def test_score_question_modes():
 
 
 def test_bm25_finds_exact_sku():
-    r = BM25Retriever(["CMX-1", "CMX-2"], ["CMX-1 | red zip tie", "CMX-2 | blue zip tie"])
+    # BM25Okapi da IDF 0 a un término presente en la mitad del corpus: hace falta >2 docs
+    skus = [f"CMX-{i}" for i in range(1, 6)]
+    r = BM25Retriever(skus, [f"{s} | zip tie" for s in skus])
     assert r.search("price of CMX-2", 1)[0][0] == "CMX-2"
