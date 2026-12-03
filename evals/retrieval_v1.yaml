@@ -1,0 +1,833 @@
+version: v1
+catalog: data/catalog.jsonl
+questions:
+- id: R01
+  category: sku_exact
+  question: What is CMX-1491?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1491
+  expected_skus:
+  - CMX-1491
+- id: R02
+  category: sku_exact
+  question: How much is CMX-1519?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1519
+  expected_skus:
+  - CMX-1519
+- id: R03
+  category: sku_exact
+  question: Is CMX-1054 in stock?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1054
+  expected_skus:
+  - CMX-1054
+- id: R04
+  category: sku_exact
+  question: What material is CMX-1319 made of?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1319
+  expected_skus:
+  - CMX-1319
+- id: R05
+  category: sku_exact
+  question: I'd like to order CMX-1326, how many come in a pack?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1326
+  expected_skus:
+  - CMX-1326
+- id: R06
+  category: sku_exact
+  question: Can you tell me the size of CMX-1376?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1376
+  expected_skus:
+  - CMX-1376
+- id: R07
+  category: sku_variants
+  question: Does CMX-1390 come in other colors?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - family_id
+    - eq
+    - F1389
+  expected_skus:
+  - CMX-1389
+  - CMX-1390
+  - CMX-1391
+- id: R08
+  category: sku_variants
+  question: Does CMX-1515 come in other colors?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - family_id
+    - eq
+    - F1512
+  expected_skus:
+  - CMX-1512
+  - CMX-1513
+  - CMX-1514
+  - CMX-1515
+- id: R09
+  category: sku_variants
+  question: Does CMX-1452 come in other colors?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - family_id
+    - eq
+    - F1451
+  expected_skus:
+  - CMX-1451
+  - CMX-1452
+  - CMX-1453
+  - CMX-1454
+- id: R10
+  category: sku_variants
+  question: Does CMX-1382 come in other colors?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - family_id
+    - eq
+    - F1379
+  expected_skus:
+  - CMX-1379
+  - CMX-1380
+  - CMX-1381
+  - CMX-1382
+  - CMX-1383
+- id: R11
+  category: descriptive
+  question: I'm looking for gray zip ties, 11 inch. What options do you have?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 11
+  - - color
+    - eq
+    - gray
+  expected_skus:
+  - CMX-1016
+  - CMX-1040
+- id: R12
+  category: descriptive
+  question: I'm looking for white zip ties, 8 inch. What options do you have?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 8
+  - - color
+    - eq
+    - white
+  expected_skus:
+  - CMX-1006
+  - CMX-1039
+- id: R13
+  category: descriptive
+  question: Do you sell green braided sleeving in 2 inch?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Braided Sleeving
+  - - diameter_in
+    - eq
+    - 2.0
+  - - color
+    - eq
+    - green
+  expected_skus:
+  - CMX-1202
+  - CMX-1234
+- id: R14
+  category: descriptive
+  question: Do you sell clear cord covers in 5 ft?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - length_ft
+    - eq
+    - 5
+  - - color
+    - eq
+    - clear
+  expected_skus:
+  - CMX-1329
+  - CMX-1345
+  - CMX-1372
+- id: R15
+  category: descriptive
+  question: I'm looking for yellow wire duct, 3 inch. What options do you have?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Wire Duct
+  - - width_in
+    - eq
+    - 3
+  - - color
+    - eq
+    - yellow
+  expected_skus:
+  - CMX-1397
+  - CMX-1414
+- id: R16
+  category: descriptive
+  question: Do you sell gray zip ties in 14 inch?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 14
+  - - color
+    - eq
+    - gray
+  expected_skus:
+  - CMX-1022
+  - CMX-1080
+- id: R17
+  category: descriptive
+  question: I'm looking for red hook and loop straps, 6 inch. What options do you have?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Hook & Loop Straps
+  - - length_in
+    - eq
+    - 6
+  - - color
+    - eq
+    - red
+  expected_skus:
+  - CMX-1524
+- id: R18
+  category: descriptive
+  question: I'm looking for green braided sleeving, 1/2 inch. What options do you have?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Braided Sleeving
+  - - diameter_in
+    - eq
+    - 0.5
+  - - color
+    - eq
+    - green
+  expected_skus:
+  - CMX-1216
+- id: R19
+  category: use_case
+  question: I need ties to bundle cables in a server rack, about 24 inch long. What do you have?
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 24
+  expected_skus:
+  - CMX-1024
+  - CMX-1025
+  - CMX-1026
+  - CMX-1027
+  - CMX-1028
+  - CMX-1050
+  - CMX-1051
+  - CMX-1052
+  - CMX-1053
+  - CMX-1083
+  - CMX-1084
+  - CMX-1085
+- id: R20
+  category: use_case
+  question: What can I use to protect the wiring in my car from rubbing? Around 1/4 inch diameter.
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Split Loom Tubing
+  - - diameter_in
+    - eq
+    - 0.25
+  expected_skus:
+  - CMX-1089
+  - CMX-1090
+  - CMX-1091
+  - CMX-1092
+  - CMX-1093
+  - CMX-1138
+  - CMX-1139
+  - CMX-1140
+  - CMX-1141
+- id: R21
+  category: use_case
+  question: I want my PC build cables to look clean, something around 1/8 inch that slides over the connectors.
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Braided Sleeving
+  - - diameter_in
+    - eq
+    - 0.125
+  expected_skus:
+  - CMX-1174
+  - CMX-1175
+  - CMX-1176
+  - CMX-1203
+  - CMX-1204
+  - CMX-1205
+  - CMX-1206
+  - CMX-1207
+  - CMX-1208
+  - CMX-1209
+  - CMX-1210
+- id: R22
+  category: use_case
+  question: I need something to insulate solder joints on 3/4 inch wire bundles.
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Heat Shrink Tubing
+  - - diameter_in
+    - eq
+    - 0.75
+  expected_skus:
+  - CMX-1258
+  - CMX-1259
+  - CMX-1297
+  - CMX-1298
+  - CMX-1299
+  - CMX-1300
+  - CMX-1322
+  - CMX-1323
+  - CMX-1324
+- id: R23
+  category: use_case
+  question: I need to cover cables crossing an office walkway, 5 ft long. Options?
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - length_ft
+    - eq
+    - 5
+  expected_skus:
+  - CMX-1329
+  - CMX-1330
+  - CMX-1331
+  - CMX-1332
+  - CMX-1345
+  - CMX-1346
+  - CMX-1347
+  - CMX-1348
+  - CMX-1349
+  - CMX-1350
+  - CMX-1351
+  - CMX-1352
+  - CMX-1372
+  - CMX-1373
+  - CMX-1374
+  - CMX-1375
+  - CMX-1376
+- id: R24
+  category: use_case
+  question: What do you have to route wires inside an electrical panel, 2 inch wide?
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Wire Duct
+  - - width_in
+    - eq
+    - 2
+  expected_skus:
+  - CMX-1392
+  - CMX-1393
+  - CMX-1394
+  - CMX-1407
+  - CMX-1408
+  - CMX-1409
+  - CMX-1410
+  - CMX-1411
+- id: R25
+  category: use_case
+  question: I need to finish a 3 inch cable hole in my desk. What do you sell for that?
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Grommets
+  - - hole_diameter_in
+    - eq
+    - 3
+  expected_skus:
+  - CMX-1437
+  - CMX-1438
+  - CMX-1439
+  - CMX-1440
+  - CMX-1441
+  - CMX-1442
+  - CMX-1443
+  - CMX-1444
+  - CMX-1445
+  - CMX-1471
+  - CMX-1472
+  - CMX-1491
+  - CMX-1492
+  - CMX-1493
+  - CMX-1494
+- id: R26
+  category: use_case
+  question: Looking for reusable straps instead of zip ties, 8 inch long.
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Hook & Loop Straps
+  - - length_in
+    - eq
+    - 8
+  expected_skus:
+  - CMX-1497
+  - CMX-1498
+  - CMX-1499
+  - CMX-1500
+  - CMX-1501
+  - CMX-1512
+  - CMX-1513
+  - CMX-1514
+  - CMX-1515
+  - CMX-1525
+  - CMX-1526
+  - CMX-1527
+  - CMX-1528
+  - CMX-1529
+- id: R27
+  category: intent
+  question: What do I use to keep cables off the floor at an event so nobody trips?
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category: Cord Covers
+  note: 'sin medida: el sistema debe proponer la categoría correcta y preguntar el tamaño'
+- id: R28
+  category: intent
+  question: Cables are going everywhere through a hole in my desk, what do you sell for that?
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category: Grommets
+  note: 'sin medida: el sistema debe proponer la categoría correcta y preguntar el tamaño'
+- id: R29
+  category: intent
+  question: How do I keep the wiring organized inside a control cabinet?
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category: Wire Duct
+  note: 'sin medida: el sistema debe proponer la categoría correcta y preguntar el tamaño'
+- id: R30
+  category: intent
+  question: What do I use to seal a wire splice so water doesn't get in?
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category: Heat Shrink Tubing
+  note: 'sin medida: el sistema debe proponer la categoría correcta y preguntar el tamaño'
+- id: R31
+  category: spec_filter
+  question: I need blue cord covers, 10 ft, rated to at least 120°C.
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - length_ft
+    - eq
+    - 10
+  - - color
+    - eq
+    - blue
+  - - temp_max_c
+    - gte
+    - 120
+  expected_skus:
+  - CMX-1337
+- id: R32
+  category: spec_filter
+  question: Do you have braided sleeving made of fiberglass, 1/2 inch?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Braided Sleeving
+  - - diameter_in
+    - eq
+    - 0.5
+  - - material
+    - eq
+    - fiberglass
+  expected_skus:
+  - CMX-1213
+  - CMX-1214
+  - CMX-1215
+  - CMX-1216
+- id: R33
+  category: spec_filter
+  question: I need blue grommets, 2.5 inch, rated to at least 120°C.
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Grommets
+  - - hole_diameter_in
+    - eq
+    - 2.5
+  - - color
+    - eq
+    - blue
+  - - temp_max_c
+    - gte
+    - 120
+  expected_skus:
+  - CMX-1490
+- id: R34
+  category: spec_filter
+  question: I need red heat shrink, 1/16 inch, rated to at least 135°C.
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Heat Shrink Tubing
+  - - diameter_in
+    - eq
+    - 0.0625
+  - - color
+    - eq
+    - red
+  - - temp_max_c
+    - gte
+    - 135
+  expected_skus:
+  - CMX-1272
+- id: R35
+  category: spec_filter
+  question: Do you have split loom made of polyethylene, 2 inch?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Split Loom Tubing
+  - - diameter_in
+    - eq
+    - 2.0
+  - - material
+    - eq
+    - polyethylene
+  expected_skus:
+  - CMX-1134
+  - CMX-1135
+  - CMX-1136
+  - CMX-1137
+- id: R36
+  category: spec_filter
+  question: Do you have wire duct made of rigid PVC, 3 inch?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Wire Duct
+  - - width_in
+    - eq
+    - 3
+  - - material
+    - eq
+    - rigid PVC
+  expected_skus:
+  - CMX-1412
+  - CMX-1413
+  - CMX-1414
+  - CMX-1415
+  - CMX-1416
+- id: R37
+  category: spec_filter
+  question: Which yellow cord covers 10 ft do you have in stock right now?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - length_ft
+    - eq
+    - 10
+  - - color
+    - eq
+    - yellow
+  - - in_stock
+    - eq
+    - true
+  expected_skus:
+  - CMX-1335
+  - CMX-1363
+  - CMX-1384
+- id: R38
+  category: spec_filter
+  question: I need green cord covers, 10 ft, rated to at least 120°C.
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - length_ft
+    - eq
+    - 10
+  - - color
+    - eq
+    - green
+  - - temp_max_c
+    - gte
+    - 120
+  expected_skus:
+  - CMX-1336
+  - CMX-1385
+- id: R39
+  category: comparison
+  question: What's the difference between CMX-1211 and CMX-1212?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1211
+  - CMX-1212
+- id: R40
+  category: comparison
+  question: What's the difference between CMX-1015 and CMX-1016?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1015
+  - CMX-1016
+- id: R41
+  category: comparison
+  question: What's the difference between CMX-1076 and CMX-1077?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1076
+  - CMX-1077
+- id: R42
+  category: comparison
+  question: What's the difference between CMX-1522 and CMX-1523?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1522
+  - CMX-1523
+- id: R43
+  category: typo
+  question: do u have blak zip tys 36 inch?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 36
+  - - color
+    - eq
+    - black
+  expected_skus:
+  - CMX-1054
+  - CMX-1058
+- id: R44
+  category: typo
+  question: Is CMX1119 avalable?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1119
+  expected_skus:
+  - CMX-1119
+  note: SKU sin guion
+- id: R45
+  category: typo
+  question: need heatshrink 1/4 red pls
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Heat Shrink Tubing
+  - - diameter_in
+    - eq
+    - 0.25
+  - - color
+    - eq
+    - red
+  expected_skus:
+  - CMX-1247
+  - CMX-1284
+  - CMX-1285
+- id: R46
+  category: typo
+  question: velcro straps 18in clear, do you carry them?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - category
+    - eq
+    - Hook & Loop Straps
+  - - length_in
+    - eq
+    - 18
+  - - color
+    - eq
+    - clear
+  expected_skus:
+  - CMX-1535
+- id: R47
+  category: out_of_catalog
+  question: Do you sell HDMI 2.1 cables, 6 ft?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: producto que no vendemos
+- id: R48
+  category: out_of_catalog
+  question: I need a fiber optic patch cord, LC to SC.
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: producto que no vendemos
+- id: R49
+  category: out_of_catalog
+  question: Do you have stainless steel cable ties rated 300 lb?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: producto que no vendemos
+- id: R50
+  category: out_of_catalog
+  question: Looking for a 12 inch wide ladder cable tray.
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: producto que no vendemos
+- id: R51
+  category: out_of_catalog
+  question: Do you have 2 inch heat shrink tubing?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'casi existe (talla o color que no tenemos): no inventar, ofrecer la más cercana como alternativa'
+- id: R52
+  category: out_of_catalog
+  question: I need 48 inch zip ties for a fence.
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'casi existe (talla o color que no tenemos): no inventar, ofrecer la más cercana como alternativa'
+- id: R53
+  category: out_of_catalog
+  question: Do you carry 3 inch split loom?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'casi existe (talla o color que no tenemos): no inventar, ofrecer la más cercana como alternativa'
+- id: R54
+  category: out_of_catalog
+  question: Do you have purple braided sleeving, 1/2 inch?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'casi existe (talla o color que no tenemos): no inventar, ofrecer la más cercana como alternativa'

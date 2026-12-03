@@ -1,0 +1,657 @@
+version: v0
+catalog: data/catalog.jsonl
+questions:
+- id: R01
+  category: sku_exact
+  question: What is CMX-1331?
+  filter:
+  - - sku
+    - eq
+    - CMX-1331
+  expected_skus:
+  - CMX-1331
+- id: R02
+  category: sku_exact
+  question: How much is CMX-1154?
+  filter:
+  - - sku
+    - eq
+    - CMX-1154
+  expected_skus:
+  - CMX-1154
+- id: R03
+  category: sku_exact
+  question: Is CMX-1404 in stock?
+  filter:
+  - - sku
+    - eq
+    - CMX-1404
+  expected_skus:
+  - CMX-1404
+- id: R04
+  category: sku_exact
+  question: Specs for part number CMX-1049
+  filter:
+  - - sku
+    - eq
+    - CMX-1049
+  expected_skus:
+  - CMX-1049
+- id: R05
+  category: sku_exact
+  question: max temperature of CMX-1074
+  filter:
+  - - sku
+    - eq
+    - CMX-1074
+  expected_skus:
+  - CMX-1074
+- id: R06
+  category: sku_exact
+  question: CMX-1096 pack quantity
+  filter:
+  - - sku
+    - eq
+    - CMX-1096
+  expected_skus:
+  - CMX-1096
+- id: R07
+  category: sku_exact
+  question: tell me about item CMX-1374
+  filter:
+  - - sku
+    - eq
+    - CMX-1374
+  expected_skus:
+  - CMX-1374
+- id: R08
+  category: sku_exact
+  question: CMX-1059
+  filter:
+  - - sku
+    - eq
+    - CMX-1059
+  expected_skus:
+  - CMX-1059
+- id: R09
+  category: sku_variants
+  question: Does CMX-1305 come in other colors?
+  filter:
+  - - family_id
+    - eq
+    - F1303
+  expected_skus:
+  - CMX-1303
+  - CMX-1304
+  - CMX-1305
+- id: R10
+  category: sku_variants
+  question: Does CMX-1125 come in other colors?
+  filter:
+  - - family_id
+    - eq
+    - F1123
+  expected_skus:
+  - CMX-1123
+  - CMX-1124
+  - CMX-1125
+- id: R11
+  category: sku_variants
+  question: Does CMX-1025 come in other colors?
+  filter:
+  - - family_id
+    - eq
+    - F1024
+  expected_skus:
+  - CMX-1024
+  - CMX-1025
+  - CMX-1026
+  - CMX-1027
+  - CMX-1028
+- id: R12
+  category: sku_variants
+  question: Does CMX-1054 come in other colors?
+  filter:
+  - - family_id
+    - eq
+    - F1054
+  expected_skus:
+  - CMX-1054
+  - CMX-1055
+  - CMX-1056
+- id: R13
+  category: descriptive
+  question: black grommets 3 inch
+  filter:
+  - - category
+    - eq
+    - Grommets
+  - - hole_diameter_in
+    - eq
+    - 3
+  - - color
+    - eq
+    - black
+  expected_skus:
+  - CMX-1444
+  - CMX-1472
+  - CMX-1492
+- id: R14
+  category: descriptive
+  question: green grommets 2 inch
+  filter:
+  - - category
+    - eq
+    - Grommets
+  - - hole_diameter_in
+    - eq
+    - 2
+  - - color
+    - eq
+    - green
+  expected_skus:
+  - CMX-1428
+  - CMX-1429
+  - CMX-1457
+  - CMX-1482
+- id: R15
+  category: descriptive
+  question: blue cable ties 8 inch
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 8
+  - - color
+    - eq
+    - blue
+  expected_skus:
+  - CMX-1004
+  - CMX-1071
+- id: R16
+  category: descriptive
+  question: yellow heat shrink tubing 1/4 inch
+  filter:
+  - - category
+    - eq
+    - Heat Shrink Tubing
+  - - diameter_in
+    - eq
+    - 0.25
+  - - color
+    - eq
+    - yellow
+  expected_skus:
+  - CMX-1246
+  - CMX-1282
+  - CMX-1314
+- id: R17
+  category: descriptive
+  question: yellow split loom tubing 1/4 inch
+  filter:
+  - - category
+    - eq
+    - Split Loom Tubing
+  - - diameter_in
+    - eq
+    - 0.25
+  - - color
+    - eq
+    - yellow
+  expected_skus:
+  - CMX-1092
+  - CMX-1140
+- id: R18
+  category: descriptive
+  question: black grommets 2.5 inch
+  filter:
+  - - category
+    - eq
+    - Grommets
+  - - hole_diameter_in
+    - eq
+    - 2.5
+  - - color
+    - eq
+    - black
+  expected_skus:
+  - CMX-1434
+  - CMX-1463
+  - CMX-1468
+- id: R19
+  category: descriptive
+  question: white cable ties 4 inch
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 4
+  - - color
+    - eq
+    - white
+  expected_skus:
+  - CMX-1060
+- id: R20
+  category: descriptive
+  question: green split loom tubing 1-1/2 inch
+  filter:
+  - - category
+    - eq
+    - Split Loom Tubing
+  - - diameter_in
+    - eq
+    - 1.5
+  - - color
+    - eq
+    - green
+  expected_skus:
+  - CMX-1126
+  - CMX-1131
+  - CMX-1171
+- id: R21
+  category: synonym
+  question: 2 inch wire loom for my project
+  filter:
+  - - category
+    - eq
+    - Split Loom Tubing
+  - - diameter_in
+    - eq
+    - 2.0
+  expected_skus:
+  - CMX-1134
+  - CMX-1135
+  - CMX-1136
+  - CMX-1137
+  - CMX-1172
+  - CMX-1173
+- id: R22
+  category: synonym
+  question: looking for zip ties around 4 inch
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 4
+  expected_skus:
+  - CMX-1000
+  - CMX-1001
+  - CMX-1032
+  - CMX-1033
+  - CMX-1034
+  - CMX-1060
+  - CMX-1061
+- id: R23
+  category: synonym
+  question: looking for panel duct around 2 inch
+  filter:
+  - - category
+    - eq
+    - Wire Duct
+  - - width_in
+    - eq
+    - 2
+  expected_skus:
+  - CMX-1392
+  - CMX-1393
+  - CMX-1394
+  - CMX-1407
+  - CMX-1408
+  - CMX-1409
+  - CMX-1410
+  - CMX-1411
+- id: R24
+  category: synonym
+  question: looking for panel duct around 4 inch
+  filter:
+  - - category
+    - eq
+    - Wire Duct
+  - - width_in
+    - eq
+    - 4
+  expected_skus:
+  - CMX-1399
+  - CMX-1400
+  - CMX-1417
+  - CMX-1418
+- id: R25
+  category: synonym
+  question: looking for braided cable sleeve around 1/4 inch
+  filter:
+  - - category
+    - eq
+    - Braided Sleeving
+  - - diameter_in
+    - eq
+    - 0.25
+  expected_skus:
+  - CMX-1177
+  - CMX-1178
+  - CMX-1179
+  - CMX-1180
+  - CMX-1211
+  - CMX-1212
+- id: R26
+  category: synonym
+  question: 1/2 inch mesh sleeving for my project
+  filter:
+  - - category
+    - eq
+    - Braided Sleeving
+  - - diameter_in
+    - eq
+    - 0.5
+  expected_skus:
+  - CMX-1181
+  - CMX-1182
+  - CMX-1183
+  - CMX-1184
+  - CMX-1213
+  - CMX-1214
+  - CMX-1215
+  - CMX-1216
+- id: R27
+  category: synonym
+  question: looking for velcro straps around 6 inch
+  filter:
+  - - category
+    - eq
+    - Hook & Loop Straps
+  - - length_in
+    - eq
+    - 6
+  expected_skus:
+  - CMX-1495
+  - CMX-1496
+  - CMX-1509
+  - CMX-1510
+  - CMX-1511
+  - CMX-1522
+  - CMX-1523
+  - CMX-1524
+- id: R28
+  category: synonym
+  question: I need mesh sleeving, 3/4 inch
+  filter:
+  - - category
+    - eq
+    - Braided Sleeving
+  - - diameter_in
+    - eq
+    - 0.75
+  expected_skus:
+  - CMX-1185
+  - CMX-1186
+  - CMX-1187
+  - CMX-1188
+  - CMX-1189
+  - CMX-1217
+  - CMX-1218
+  - CMX-1219
+- id: R29
+  category: spec_filter
+  question: braided sleeving made of PET, 1 inch
+  filter:
+  - - category
+    - eq
+    - Braided Sleeving
+  - - material
+    - eq
+    - PET
+  - - diameter_in
+    - eq
+    - 1.0
+  expected_skus:
+  - CMX-1220
+  - CMX-1221
+  - CMX-1222
+  - CMX-1223
+  - CMX-1224
+- id: R30
+  category: spec_filter
+  question: gray split loom tubing 3/8 inch rated to at least 125°C
+  filter:
+  - - category
+    - eq
+    - Split Loom Tubing
+  - - temp_max_c
+    - gte
+    - 125
+  - - diameter_in
+    - eq
+    - 0.375
+  - - color
+    - eq
+    - gray
+  expected_skus:
+  - CMX-1096
+- id: R31
+  category: spec_filter
+  question: gray split loom tubing 1-1/2 inch rated to at least 125°C
+  filter:
+  - - category
+    - eq
+    - Split Loom Tubing
+  - - temp_max_c
+    - gte
+    - 125
+  - - diameter_in
+    - eq
+    - 1.5
+  - - color
+    - eq
+    - gray
+  expected_skus:
+  - CMX-1166
+- id: R32
+  category: spec_filter
+  question: split loom tubing made of nylon, 1-1/2 inch
+  filter:
+  - - category
+    - eq
+    - Split Loom Tubing
+  - - material
+    - eq
+    - nylon
+  - - diameter_in
+    - eq
+    - 1.5
+  expected_skus:
+  - CMX-1164
+  - CMX-1165
+  - CMX-1166
+- id: R33
+  category: spec_filter
+  question: wire duct made of rigid PVC, 3 inch
+  filter:
+  - - category
+    - eq
+    - Wire Duct
+  - - material
+    - eq
+    - rigid PVC
+  - - width_in
+    - eq
+    - 3
+  expected_skus:
+  - CMX-1412
+  - CMX-1413
+  - CMX-1414
+  - CMX-1415
+  - CMX-1416
+- id: R34
+  category: spec_filter
+  question: orange cord covers 5 ft rated to at least 120°C
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - temp_max_c
+    - gte
+    - 120
+  - - length_ft
+    - eq
+    - 5
+  - - color
+    - eq
+    - orange
+  expected_skus:
+  - CMX-1347
+- id: R35
+  category: spec_filter
+  question: red grommets 2 inch rated to at least 120°C
+  filter:
+  - - category
+    - eq
+    - Grommets
+  - - temp_max_c
+    - gte
+    - 120
+  - - hole_diameter_in
+    - eq
+    - 2
+  - - color
+    - eq
+    - red
+  expected_skus:
+  - CMX-1431
+- id: R36
+  category: spec_filter
+  question: cord covers made of rubber, 10 ft
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - material
+    - eq
+    - rubber
+  - - length_ft
+    - eq
+    - 10
+  expected_skus:
+  - CMX-1365
+  - CMX-1366
+  - CMX-1367
+  - CMX-1368
+  - CMX-1369
+- id: R37
+  category: comparison
+  question: What's the difference between CMX-1006 and CMX-1007?
+  filter: []
+  expected_skus:
+  - CMX-1006
+  - CMX-1007
+  note: 'esperados: CMX-1006 y CMX-1007'
+- id: R38
+  category: comparison
+  question: What's the difference between CMX-1258 and CMX-1259?
+  filter: []
+  expected_skus:
+  - CMX-1258
+  - CMX-1259
+  note: 'esperados: CMX-1258 y CMX-1259'
+- id: R39
+  category: comparison
+  question: What's the difference between CMX-1225 and CMX-1226?
+  filter: []
+  expected_skus:
+  - CMX-1225
+  - CMX-1226
+  note: 'esperados: CMX-1225 y CMX-1226'
+- id: R40
+  category: comparison
+  question: What's the difference between CMX-1327 and CMX-1328?
+  filter: []
+  expected_skus:
+  - CMX-1327
+  - CMX-1328
+  note: 'esperados: CMX-1327 y CMX-1328'
+- id: R41
+  category: typo
+  question: zip tys blak 14 inch
+  filter:
+  - - category
+    - eq
+    - Cable Ties
+  - - length_in
+    - eq
+    - 14
+  - - color
+    - eq
+    - black
+  expected_skus:
+  - CMX-1021
+  - CMX-1049
+- id: R42
+  category: typo
+  question: cmx 1402
+  filter:
+  - - sku
+    - eq
+    - CMX-1402
+  expected_skus:
+  - CMX-1402
+  note: SKU sin guion y en minúsculas
+- id: R43
+  category: typo
+  question: heatshrink 1/4 orange
+  filter:
+  - - category
+    - eq
+    - Heat Shrink Tubing
+  - - diameter_in
+    - eq
+    - 0.25
+  - - color
+    - eq
+    - orange
+  expected_skus:
+  - CMX-1249
+  - CMX-1286
+- id: R44
+  category: typo
+  question: velcro cable straps 12in red
+  filter:
+  - - category
+    - eq
+    - Hook & Loop Straps
+  - - length_in
+    - eq
+    - 12
+  - - color
+    - eq
+    - red
+  expected_skus:
+  - CMX-1516
+  - CMX-1532
+- id: R45
+  category: out_of_catalog
+  question: HDMI 2.1 cable 6 ft
+  filter: []
+  expected_skus: []
+  note: 'no existe en el catálogo: el sistema debe decir que no lo tiene'
+- id: R46
+  category: out_of_catalog
+  question: fiber optic patch cord LC to SC
+  filter: []
+  expected_skus: []
+  note: 'no existe en el catálogo: el sistema debe decir que no lo tiene'
+- id: R47
+  category: out_of_catalog
+  question: stainless steel cable ties 300 lb
+  filter: []
+  expected_skus: []
+  note: 'no existe en el catálogo: el sistema debe decir que no lo tiene'
+- id: R48
+  category: out_of_catalog
+  question: cable tray ladder 12 inch wide
+  filter: []
+  expected_skus: []
+  note: 'no existe en el catálogo: el sistema debe decir que no lo tiene'
