@@ -11,7 +11,7 @@ SIZE_LABEL = {"length_in": "in long", "diameter_in": "in diameter", "length_ft":
 
 
 def load_catalog(path):
-    return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def to_text(p):

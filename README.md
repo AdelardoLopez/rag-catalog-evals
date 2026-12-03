@@ -7,7 +7,8 @@ No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated f
 ## Status
 - [x] Synthetic catalog with deliberate near-duplicates (same product in several colors / materials, consecutive SKUs)
 - [x] Retrieval eval set v1: 54 questions, 9 categories, expected SKUs computed from structured filters, reviewed by a domain expert (v0 kept for history)
-- [ ] Experiment 1: BM25 vs embeddings (Ollama `nomic-embed-text`) vs hybrid (RRF) — BM25 done, embeddings pending
+- [x] Experiment 1: BM25 vs embeddings (Ollama `nomic-embed-text`) vs hybrid (RRF)
+- [ ] Experiment 2: query router (SKU lookup, variant family, size normalization) — dev set done, held-out pending
 - [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
 - [ ] Docker
 
@@ -42,23 +43,33 @@ v0 was generated from templates. A review with someone who handles real customer
 - Synonym-only queries lacked context: rewritten as use cases ("protect the wiring in my car").
 - Out-of-catalog doubled, adding near misses (2" heat shrink when the largest is 1"), where RAG systems tend to invent products.
 
-## Experiment 1 — BM25 baseline (`python run_retrieval.py --methods bm25`)
-| category | R@5 | R@10 | MRR | P@5 |
-|---|---|---|---|---|
-| sku_exact | 1.00 | 1.00 | 1.00 | - |
-| sku_variants | 0.26 | 0.26 | 1.00 | - |
-| descriptive | 0.88 | 1.00 | 0.81 | - |
-| use_case | - | - | 0.69 | 0.62 |
-| intent | - | - | - | 0.75 |
-| spec_filter | 0.84 | 0.94 | 0.80 | - |
-| comparison | 1.00 | 1.00 | 1.00 | - |
-| typo | 0.83 | 0.83 | 0.67 | - |
-| **ALL** | **0.83** | **0.88** | **0.83** | **0.67** |
+## Experiment 1 — BM25 vs embeddings vs hybrid (dev set v1, 54 questions)
+| category | BM25 R@10 / P@5 | Embeddings | Hybrid (RRF) |
+|---|---|---|---|
+| sku_exact | **1.00** | 0.17 | 0.67 |
+| sku_variants | **0.26** | 0.15 | 0.17 |
+| descriptive | **1.00** | 0.75 | 0.81 |
+| use_case (P@5 / MRR) | **0.60** / 0.69 | 0.40 / 0.66 | 0.57 / **0.90** |
+| intent (P@5) | 0.75 | 0.75 | 0.75 |
+| spec_filter | **0.94** | 0.69 | 0.91 |
+| comparison | **1.00** | 0.25 | 0.88 |
+| typo | 0.83 | 0.75 | **0.92** |
+| **ALL R@10 / MRR** | **0.88 / 0.83** | 0.50 / 0.41 | 0.75 / 0.66 |
 
-First error analysis:
-- **sku_variants**: the queried SKU ranks first, but its siblings share no words with the question. That is a structured lookup (same `family_id`), not a search problem.
-- **use_case / typo**: customers write `1/4 inch`, the catalog says `0.25 in`. Lexical search can't match fractions to decimals.
-- `heatshrink` written as one word misses `heat shrink`.
+Findings:
+- **Embeddings can't tell SKUs apart** (`CMX-1211` vs `CMX-1212` are almost the same vector), and with equal-weight RRF they **drag the hybrid below BM25 alone**. Hybrid only wins where semantics matter (use_case MRR 0.90).
+- **No score threshold can reject out-of-catalog queries.** Embedding top-1 cosine is *higher* for out-of-catalog (0.722) than for in-catalog (0.696). With BM25, near misses (2" heat shrink: 9.3) score above real queries (lowest 6.1). Rejection has to happen in generation, by checking the requested attributes against the retrieved products.
+- BM25 errors: fractions (`1/4 inch` vs `0.25 in`), compounds (`heatshrink`), and variant questions whose siblings share no words with the query.
+
+## Experiment 2 — query router (`rag/query.py`)
+A SKU in the query is looked up, not searched (plus its `family_id` when the customer asks for other colors). Sizes are normalized (`1-1/2 inch` → `1.5 in`). Everything else goes to the base retriever.
+
+| | R@5 | R@10 | MRR | P@5 |
+|---|---|---|---|---|
+| BM25 | 0.83 | 0.88 | 0.83 | 0.67 |
+| BM25 + router | 0.99 | 1.00 | 0.98 | 0.85 |
+
+⚠️ The dev set is now **saturated** and the router was designed while looking at it. These numbers are optimistic until confirmed on a held-out set written independently.
 
 ## Reproduce
 ```bash

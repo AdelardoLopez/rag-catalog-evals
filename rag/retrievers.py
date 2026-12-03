@@ -99,3 +99,33 @@ class HybridRetriever:
 
     def search(self, query, k=10):
         return rrf([r.search(query, self.depth) for r in self.retrievers], k=k)
+
+
+class RouterRetriever:
+    """v2: SKU explícito -> búsqueda exacta (+ familia si pide variantes); resto -> retriever base
+    con la consulta normalizada. Los huecos hasta k se rellenan con el retriever base."""
+
+    def __init__(self, base, catalog):
+        from rag import query as qmod
+        self.q = qmod
+        self.base = base
+        self.name = base.name + "_r"
+        self.known = {p["sku"] for p in catalog}
+        self.family = {}
+        self.fam_of = {}
+        for p in catalog:
+            self.family.setdefault(p["family_id"], []).append(p["sku"])
+            self.fam_of[p["sku"]] = p["family_id"]
+
+    def search(self, query, k=10):
+        norm = self.q.normalize(query)
+        skus = self.q.extract_skus(query, self.known)
+        head = list(skus)
+        if skus and self.q.wants_variants(query):
+            for s in skus:
+                head += [x for x in self.family[self.fam_of[s]] if x not in head]
+        out = [(s, float("inf")) for s in head[:k]]
+        if len(out) < k:
+            seen = set(head)
+            out += [(s, sc) for s, sc in self.base.search(norm, k + len(head)) if s not in seen][: k - len(out)]
+        return out

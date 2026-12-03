@@ -19,23 +19,30 @@ import yaml
 
 from rag.documents import load_catalog, to_text
 from rag.metrics import score_question
-from rag.retrievers import BM25Retriever, EmbeddingRetriever, HybridRetriever, OllamaEmbedder
+from rag.retrievers import BM25Retriever, EmbeddingRetriever, HybridRetriever, OllamaEmbedder, RouterRetriever
 
 METRICS = ["recall@5", "recall@10", "mrr", "precision@5"]
 
 
 def build(methods, catalog, embed_model, ollama_url):
+    """Métodos: bm25, embed, hybrid; con sufijo _r pasan por el router v2 (bm25_r, hybrid_r...)."""
     skus = [p["sku"] for p in catalog]
     texts = [to_text(p) for p in catalog]
+    bases = {m.removesuffix("_r") for m in methods}
+    if "hybrid" in bases:
+        bases |= {"bm25", "embed"}
     out = {}
-    if "bm25" in methods or "hybrid" in methods:
+    if "bm25" in bases:
         out["bm25"] = BM25Retriever(skus, texts)
-    if "embed" in methods or "hybrid" in methods:
+    if "embed" in bases:
         t = time.time()
         out["embed"] = EmbeddingRetriever(skus, texts, OllamaEmbedder(embed_model, ollama_url))
         print(f"índice de embeddings: {len(texts)} docs en {time.time() - t:.1f}s")
-    if "hybrid" in methods:
+    if "hybrid" in bases:
         out["hybrid"] = HybridRetriever([out["bm25"], out["embed"]])
+    for m in methods:
+        if m.endswith("_r"):
+            out[m] = RouterRetriever(out[m.removesuffix("_r")], catalog)
     return {m: out[m] for m in methods}
 
 
@@ -52,7 +59,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--eval", default="evals/retrieval_v1.yaml")
     ap.add_argument("--catalog", default="data/catalog.jsonl")
-    ap.add_argument("--methods", default="bm25,embed,hybrid")
+    ap.add_argument("--methods", default="bm25,embed,hybrid,bm25_r,embed_r,hybrid_r")
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--embed-model", default="nomic-embed-text")
     ap.add_argument("--ollama-url", default="http://localhost:11434")
@@ -60,7 +67,7 @@ def main():
 
     catalog = load_catalog(args.catalog)
     sku_cat = {p["sku"]: p["category"] for p in catalog}
-    questions = yaml.safe_load(open(args.eval))["questions"]
+    questions = yaml.safe_load(open(args.eval, encoding="utf-8"))["questions"]
     methods = args.methods.split(",")
     retrievers = build(methods, catalog, args.embed_model, args.ollama_url)
 
@@ -97,7 +104,7 @@ def main():
     for m in methods:
         ooc = [x["scores"][0] for x in rows if x["method"] == m and x["relevance"] == "none"]
         inc = [x["scores"][0] for x in rows if x["method"] == m and x["relevance"] != "none"]
-        if m != "hybrid":
+        if m in ("bm25", "embed"):
             print(f"  {m:<7} fuera de catálogo: media {statistics.mean(ooc):.3f} | en catálogo: media {statistics.mean(inc):.3f}")
 
     # Fallos para el análisis de errores
@@ -111,7 +118,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{time.strftime('%Y%m%d_%H%M%S')}_{'-'.join(methods)}.json"
     out.write_text(json.dumps({"eval": args.eval, "k": args.k, "embed_model": args.embed_model,
-                               "summary": summary, "rows": rows}, indent=1, ensure_ascii=False))
+                               "summary": summary, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"\nGuardado: {out}")
 
 

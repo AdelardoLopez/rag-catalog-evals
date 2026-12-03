@@ -4,8 +4,8 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-CAT = {json.loads(line)["sku"]: json.loads(line) for line in open(ROOT / "data" / "catalog.jsonl")}
-EV = yaml.safe_load(open(ROOT / "evals" / "retrieval_v1.yaml"))["questions"]
+CAT = {json.loads(line)["sku"]: json.loads(line) for line in open(ROOT / "data" / "catalog.jsonl", encoding="utf-8")}
+EV = yaml.safe_load(open(ROOT / "evals" / "retrieval_v1.yaml", encoding="utf-8"))["questions"]
 BEHAVIORS = {"answer", "list_options", "clarify", "refuse"}
 
 

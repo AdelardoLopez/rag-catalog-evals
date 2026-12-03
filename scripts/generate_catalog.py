@@ -206,9 +206,9 @@ def main():
                     }
                     rows.append(row)
     OUT.mkdir(exist_ok=True)
-    (OUT / "catalog.jsonl").write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in rows) + "\n")
+    (OUT / "catalog.jsonl").write_text("\n".join(json.dumps(x, ensure_ascii=False) for x in rows) + "\n", encoding="utf-8")
     cols = sorted({k for x in rows for k in x}, key=lambda k: (k not in ("sku", "family_id", "name", "category"), k))
-    with open(OUT / "catalog.csv", "w", newline="") as f:
+    with open(OUT / "catalog.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols)
         w.writeheader()
         w.writerows(rows)

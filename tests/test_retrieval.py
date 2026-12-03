@@ -33,3 +33,21 @@ def test_bm25_finds_exact_sku():
     skus = [f"CMX-{i}" for i in range(1, 6)]
     r = BM25Retriever(skus, [f"{s} | zip tie" for s in skus])
     assert r.search("price of CMX-2", 1)[0][0] == "CMX-2"
+
+
+from rag.query import extract_skus, normalize, wants_variants  # noqa: E402
+
+
+def test_normalize_sizes_and_compounds():
+    assert normalize("need heatshrink 1/4 red") == "need heat shrink 0.25 red"
+    assert normalize("green split loom 1-1/2 inch") == "green split loom 1.5 in"
+    assert normalize("velcro straps 18in clear") == "velcro straps 18 in clear"
+
+
+def test_extract_skus_and_variants():
+    known = {"CMX-1119", "CMX-1211", "CMX-1212"}
+    assert extract_skus("Is CMX1119 avalable?", known) == ["CMX-1119"]
+    assert extract_skus("difference between CMX-1211 and cmx 1212", known) == ["CMX-1211", "CMX-1212"]
+    assert extract_skus("CMX-9999?", known) == []
+    assert wants_variants("Does CMX-1390 come in other colors?")
+    assert not wants_variants("Is CMX-1390 in stock?")

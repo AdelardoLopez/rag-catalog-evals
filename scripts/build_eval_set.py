@@ -27,7 +27,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
-CAT = [json.loads(line) for line in open(ROOT / "data" / "catalog.jsonl")]
+CAT = [json.loads(line) for line in open(ROOT / "data" / "catalog.jsonl", encoding="utf-8")]
 
 SIZE_FIELD = {
     "Cable Ties": "length_in", "Split Loom Tubing": "diameter_in", "Braided Sleeving": "diameter_in",
@@ -216,6 +216,6 @@ for q, filt in NEAR_MISS:
 
 out = ROOT / "evals" / "retrieval_v1.yaml"
 out.write_text(yaml.safe_dump({"version": "v1", "catalog": "data/catalog.jsonl", "questions": questions},
-                              sort_keys=False, allow_unicode=True, width=120))
+                              sort_keys=False, allow_unicode=True, width=120), encoding="utf-8")
 print(len(questions), dict(Counter(q["category"] for q in questions)))
 print("behavior:", dict(Counter(q["expected_behavior"] for q in questions)))
