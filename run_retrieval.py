@@ -61,6 +61,7 @@ def main():
     ap.add_argument("--catalog", default="data/catalog.jsonl")
     ap.add_argument("--methods", default="bm25,embed,hybrid,bm25_r,embed_r,hybrid_r")
     ap.add_argument("--k", type=int, default=10)
+    ap.add_argument("--lang", default="en", help="en|es: campo question_<lang> en sets bilingües (held-out)")
     ap.add_argument("--embed-model", default="nomic-embed-text")
     ap.add_argument("--ollama-url", default="http://localhost:11434")
     args = ap.parse_args()
@@ -68,6 +69,8 @@ def main():
     catalog = load_catalog(args.catalog)
     sku_cat = {p["sku"]: p["category"] for p in catalog}
     questions = yaml.safe_load(open(args.eval, encoding="utf-8"))["questions"]
+    for q in questions:
+        q.setdefault("question", q.get(f"question_{args.lang}"))
     methods = args.methods.split(",")
     retrievers = build(methods, catalog, args.embed_model, args.ollama_url)
 
@@ -105,7 +108,8 @@ def main():
         ooc = [x["scores"][0] for x in rows if x["method"] == m and x["relevance"] == "none"]
         inc = [x["scores"][0] for x in rows if x["method"] == m and x["relevance"] != "none"]
         if m in ("bm25", "embed"):
-            print(f"  {m:<7} fuera de catálogo: media {statistics.mean(ooc):.3f} | en catálogo: media {statistics.mean(inc):.3f}")
+            if ooc and inc:
+                print(f"  {m:<7} fuera de catálogo: media {statistics.mean(ooc):.3f} | en catálogo: media {statistics.mean(inc):.3f}")
 
     # Fallos para el análisis de errores
     print("\nFallos (R@10 = 0 o P@5 < 0.4):")
@@ -116,7 +120,7 @@ def main():
 
     out_dir = Path("results/retrieval")
     out_dir.mkdir(parents=True, exist_ok=True)
-    out = out_dir / f"{time.strftime('%Y%m%d_%H%M%S')}_{'-'.join(methods)}.json"
+    out = out_dir / f"{time.strftime('%Y%m%d_%H%M%S')}_{Path(args.eval).stem}_{args.lang}_{'-'.join(methods)}.json"
     out.write_text(json.dumps({"eval": args.eval, "k": args.k, "embed_model": args.embed_model,
                                "summary": summary, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"\nGuardado: {out}")

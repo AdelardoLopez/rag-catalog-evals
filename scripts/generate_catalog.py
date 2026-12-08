@@ -51,7 +51,7 @@ FAMILIES = [
     {
         "category": "Braided Sleeving",
         "names": ["Expandable Braided Sleeving", "Self-Wrapping Braided Sleeve"],
-        "synonyms": ["braided sleeve", "mesh sleeving", "PET sleeving", "techflex-style sleeve"],
+        "synonyms": ["braided sleeve", "mesh sleeving", "expandable sleeve", "techflex-style sleeve"],
         "materials": ["PET", "fiberglass", "nylon monofilament"],
         "sizes": [0.125, 0.25, 0.5, 0.75, 1.0, 1.5, 2.0],
         "size_field": "diameter_in",

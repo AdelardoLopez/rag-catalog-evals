@@ -9,7 +9,8 @@ No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated f
 - [x] Retrieval eval set v1: 54 questions, 9 categories, expected SKUs computed from structured filters, reviewed by a domain expert (v0 kept for history)
 - [x] Experiment 1: BM25 vs embeddings (Ollama `nomic-embed-text`) vs hybrid (RRF)
 - [x] Experiment 2: query router (SKU lookup, variant family, size normalization) on the dev set
-- [ ] Held-out retrieval set written by hand (20 questions)
+- [x] Held-out retrieval set written by a domain expert (20 questions, Spanish original + English translation)
+- [ ] LLM query parser (structured output) to replace the regex router
 - [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
 - [ ] Docker
 
@@ -81,6 +82,21 @@ Decision: **BM25 + router** is the retriever for the generation stage. Embedding
 Caveat on that decision: the catalog descriptions and the dev questions come from the same templates, which favours lexical search. The held-out set, written by hand, is the real test of whether embeddings are dispensable.
 
 ⚠️ The dev set is now **saturated** and the router was designed while looking at it. These numbers are optimistic until confirmed on a held-out set written independently.
+
+## Held-out (20 questions written by hand, without seeing the dev set)
+| | dev v1 (54) | held-out EN (20) | held-out ES (20) |
+|---|---|---|---|
+| BM25 + router MRR | 0.98 | **0.65** | 0.76 |
+| BM25 + router P@5 | 0.85 | **0.42** | 0.58 |
+
+The router overfit the dev set. What the held-out exposed:
+- **Customer vocabulary**: people say *cable protector*, the catalog says *cord cover*. Lexical search misses it (black cable protectors: P@5 0.20).
+- **Brittle regex**: "What color options does CMX-1210 come in?" doesn't match the variants pattern (`other colors`), so only the queried SKU comes back.
+- **Superlatives** ("the smallest cable protector") need sorting, not search.
+- **Units**: "1 meter" has to become 3 ft.
+- **Language**: the catalog is in English. Spanish queries are realistic for a Florida retailer.
+
+Next: replace the regex router with an LLM query parser that emits structured filters (SKUs, category, size, color, superlative), evaluated on the same held-out.
 
 ## Reproduce
 ```bash

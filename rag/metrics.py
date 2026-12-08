@@ -28,5 +28,6 @@ def score_question(q, retrieved, sku_to_category):
         m.update({"precision@5": precision_at_k(retrieved, rel, 5), "mrr": mrr(retrieved, rel)})
     elif q["relevance"] == "category":
         cats = [sku_to_category[s] for s in retrieved]
-        m["precision@5"] = precision_at_k(cats, {q["expected_category"]}, 5)
+        want = q["expected_category"]
+        m["precision@5"] = precision_at_k(cats, set(want) if isinstance(want, list) else {want}, 5)
     return m

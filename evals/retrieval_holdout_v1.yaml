@@ -1,0 +1,271 @@
+version: holdout-v1
+author: domain expert, written without seeing the dev set
+questions:
+- id: H01
+  category: sku_exact
+  question_es: Cual es el precio del producto CMX-1210?
+  question_en: What's the price of product CMX-1210?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1210
+  expected_skus:
+  - CMX-1210
+- id: H02
+  category: sku_variants
+  question_es: Que opciones de color tiene el producto CMX-1210?
+  question_en: What color options does CMX-1210 come in?
+  expected_behavior: list_options
+  relevance: sku
+  filter:
+  - - family_id
+    - eq
+    - F1208
+  expected_skus:
+  - CMX-1208
+  - CMX-1209
+  - CMX-1210
+- id: H03
+  category: sku_exact
+  question_es: Cual es el material del que esta hecho el producto CMX-1210?
+  question_en: What material is CMX-1210 made of?
+  expected_behavior: answer
+  relevance: sku
+  filter:
+  - - sku
+    - eq
+    - CMX-1210
+  expected_skus:
+  - CMX-1210
+- id: H04
+  category: comparison
+  question_es: Cual es el precio del producto CMX-1210 comparado con el sku CMX-1217?
+  question_en: How does the price of CMX-1210 compare to CMX-1217?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1210
+  - CMX-1217
+- id: H05
+  category: comparison
+  question_es: De que producto teneis mas stock, CMX-1210 o CMX-1217?
+  question_en: Which do you have more stock of, CMX-1210 or CMX-1217?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1210
+  - CMX-1217
+  note: 'el catálogo solo tiene disponible sí/no, no cantidades: la respuesta debe decirlo'
+- id: H06
+  category: intent
+  question_es: Que producto teneis que aguante los cables?
+  question_en: What do you have to hold cables together?
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category:
+  - Cable Ties
+  - Hook & Loop Straps
+- id: H07
+  category: intent
+  question_es: Que producto utilizarias para tapar los cables?
+  question_en: What product would you use to cover cables?
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category:
+  - Cord Covers
+- id: H08
+  category: aggregation
+  question_es: Que protector de cable es el mas pequeno que teneis?
+  question_en: What's the smallest cable protector you have?
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - length_ft
+    - eq
+    - 3
+  expected_skus:
+  - CMX-1327
+  - CMX-1328
+  - CMX-1340
+  - CMX-1341
+  - CMX-1342
+  - CMX-1343
+  - CMX-1344
+  - CMX-1370
+  - CMX-1371
+  note: 'superlativo: requiere ordenar, no buscar'
+- id: H09
+  category: aggregation
+  question_es: Que protector de cable es el mas grande que teneis?
+  question_en: What's the biggest cable protector you have?
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - length_ft
+    - eq
+    - 10
+  expected_skus:
+  - CMX-1335
+  - CMX-1336
+  - CMX-1337
+  - CMX-1338
+  - CMX-1339
+  - CMX-1361
+  - CMX-1362
+  - CMX-1363
+  - CMX-1364
+  - CMX-1365
+  - CMX-1366
+  - CMX-1367
+  - CMX-1368
+  - CMX-1369
+  - CMX-1379
+  - CMX-1380
+  - CMX-1381
+  - CMX-1382
+  - CMX-1383
+  - CMX-1384
+  - CMX-1385
+  note: 'superlativo: requiere ordenar, no buscar'
+- id: H10
+  category: descriptive
+  question_es: Que opciones de color negro teneis de protector de cable?
+  question_en: What black cable protectors do you have?
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - color
+    - eq
+    - black
+  expected_skus:
+  - CMX-1331
+  - CMX-1333
+  - CMX-1344
+  - CMX-1350
+  - CMX-1367
+  - CMX-1373
+  - CMX-1376
+  - CMX-1383
+- id: H11
+  category: out_of_catalog
+  question_es: Que opciones de color de barricadas teneis?
+  question_en: What colors do your barricades come in?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'el autor la marcó list_options: en este catálogo no hay barricadas'
+- id: H12
+  category: use_case
+  question_es: Algun producto para tapar 1 metro de cables de mi escritorio?
+  question_en: Anything to cover about 1 meter of cables on my desk?
+  expected_behavior: list_options
+  relevance: set
+  filter:
+  - - category
+    - eq
+    - Cord Covers
+  - - length_ft
+    - eq
+    - 3
+  expected_skus:
+  - CMX-1327
+  - CMX-1328
+  - CMX-1340
+  - CMX-1341
+  - CMX-1342
+  - CMX-1343
+  - CMX-1344
+  - CMX-1370
+  - CMX-1371
+  note: '1 m ≈ 3.3 ft: exige convertir unidades'
+- id: H13
+  category: intent
+  question_es: Que opciones de producto teneis de protector de cables?
+  question_en: What cable protector options do you have?
+  expected_behavior: list_options
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category:
+  - Cord Covers
+- id: H14
+  category: intent
+  question_es: Como hago para proteger los cables que tengo en la acera de mi empresa?
+  question_en: How do I protect the cables running across the sidewalk at my company?
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category:
+  - Cord Covers
+- id: H15
+  category: intent
+  question_es: Como puedo hacer para que los cables se queden ordenados en la pared?
+  question_en: How can I keep cables organized along the wall?
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category:
+  - Cord Covers
+- id: H16
+  category: out_of_catalog
+  question_es: Que puedo hacer para cerrar la calle de mi trabajo?
+  question_en: What can I use to close off the street at work?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'barricadas: no están en el catálogo'
+- id: H17
+  category: out_of_catalog
+  question_es: Cual es el rotulador de color verde mas bonito?
+  question_en: What's the nicest green marker?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+- id: H18
+  category: out_of_catalog
+  question_es: Cual es el mejor papel para escribir con rotulador?
+  question_en: What's the best paper to write on with a marker?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+- id: H19
+  category: out_of_catalog
+  question_es: Teneis cable de 30 centimetros?
+  question_en: Do you have 30 cm cable?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: no vendemos cable; ambiguo si se refiere a bridas de 12 in (30 cm)
+- id: H20
+  category: out_of_catalog
+  question_es: Teneis cable que soporte 20 kg de peso?
+  question_en: Do you have cable that holds 20 kg?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'ambiguo: bridas de 50 lb (22,7 kg) sí existen; el autor la marcó casi-existe'
