@@ -1,0 +1,95 @@
+"""Parser de consultas con LLM (v3): sustituye al router de regex.
+
+El held-out mostró que el regex sobreajustaba ("color options" no casaba con "other colors"),
+y que superlativos y unidades no se resuelven buscando. El LLM convierte la pregunta, en
+cualquier idioma, en filtros estructurados; el catálogo se filtra con código determinista y
+el retriever solo ordena lo que queda.
+
+Decisiones:
+- Salida con JSON schema (`format` de Ollama): sin JSON inválido que parsear a mano.
+- El LLM NO decide medidas finales: devuelve valor + unidad, y la conversión y el
+  emparejamiento con las tallas reales los hace el código (aritmética fiable, testeable).
+- Si el LLM no está seguro de un campo, null. Un filtro equivocado vacía el resultado;
+  un filtro ausente solo empeora el orden.
+- Caché en disco por (modelo, prompt, pregunta): las evals se repiten sin pagar latencia.
+"""
+import hashlib
+import json
+import urllib.request
+from pathlib import Path
+
+CATEGORIES = ["Cable Ties", "Split Loom Tubing", "Braided Sleeving", "Heat Shrink Tubing",
+              "Cord Covers", "Wire Duct", "Grommets", "Hook & Loop Straps"]
+COLORS = ["black", "white", "red", "blue", "gray", "yellow", "green", "orange", "clear"]
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "skus": {"type": "array", "items": {"type": "string"}},
+        "wants_variants": {"type": "boolean"},
+        "category": {"type": ["string", "null"], "enum": CATEGORIES + [None]},
+        "color": {"type": ["string", "null"]},
+        "material": {"type": ["string", "null"]},
+        "size_value": {"type": ["number", "null"]},
+        "size_unit": {"type": ["string", "null"], "enum": ["in", "ft", "cm", "mm", "m", None]},
+        "superlative": {"type": ["string", "null"], "enum": ["smallest", "largest", "cheapest", None]},
+        "search_query": {"type": "string"},
+    },
+    "required": ["skus", "wants_variants", "category", "color", "material", "size_value",
+                 "size_unit", "superlative", "search_query"],
+}
+
+PROMPT_VERSION = "p1"
+PROMPT = """You turn a customer question for a cable-management store into JSON filters.
+The question may be in English or Spanish. The catalog is in English.
+
+Catalog categories (use exactly one of these names, or null if unsure):
+- Cable Ties: zip ties, tie wraps, bridas. Hold or bundle cables.
+- Split Loom Tubing: corrugated/slit tubing that protects wire harnesses (cars, RVs).
+- Braided Sleeving: expandable mesh sleeve over cables/connectors (PC builds, hoses).
+- Heat Shrink Tubing: tube that shrinks with heat to insulate/seal splices and solder joints.
+- Cord Covers: floor cord covers, wall raceways, adhesive cord channels. "Cable protector",
+  "cable cover", "hide/cover cables" on floors, walls, desks or walkways.
+- Wire Duct: slotted panel duct inside electrical enclosures / control cabinets.
+- Grommets: desk grommets and panel grommets that finish a cable hole.
+- Hook & Loop Straps: reusable velcro-style straps.
+
+Fields:
+- skus: product codes like CMX-1210 (normalize to "CMX-dddd"; "cmx 1210" -> "CMX-1210").
+- wants_variants: true if they ask for other colors/sizes/options of a given SKU.
+- color: one of {colors} or null. Translate Spanish colors (negro -> black).
+- material: only if explicitly named.
+- size_value + size_unit: the size they ask for, as written (1/4 inch -> 0.25 "in";
+  1 metro -> 1 "m"; 30 centimetros -> 30 "cm"). null if no size.
+- superlative: "smallest" / "largest" / "cheapest" if they ask for the smallest, biggest
+  or cheapest; else null.
+- search_query: a short English keyword query describing the product (no SKU, no size).
+
+Do not guess. If a field is not stated or clearly implied, use null (or [] / false).
+
+Question: {question}"""
+
+
+class OllamaParser:
+    def __init__(self, model="qwen2.5:7b", url="http://localhost:11434", cache_dir="results/.parse_cache"):
+        self.model, self.url = model, url.rstrip("/")
+        self.cache_dir = Path(cache_dir)
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+
+    def _call(self, question):
+        prompt = PROMPT.replace("{colors}", ", ".join(COLORS)).replace("{question}", question)
+        body = json.dumps({"model": self.model, "stream": False, "format": SCHEMA,
+                           "options": {"temperature": 0}, "keep_alive": "10m",
+                           "messages": [{"role": "user", "content": prompt}]}).encode()
+        req = urllib.request.Request(f"{self.url}/api/chat", data=body, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.loads(json.loads(r.read())["message"]["content"])
+
+    def parse(self, question):
+        key = hashlib.sha256(f"{self.model}|{PROMPT_VERSION}|{question}".encode()).hexdigest()[:16]
+        cache = self.cache_dir / f"{key}.json"
+        if cache.exists():
+            return json.loads(cache.read_text(encoding="utf-8"))
+        out = self._call(question)
+        cache.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        return out

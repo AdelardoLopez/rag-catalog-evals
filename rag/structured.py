@@ -1,0 +1,59 @@
+"""Aplica la salida del parser al catálogo con código determinista."""
+from rag.parser import CATEGORIES, COLORS
+
+SIZE_FIELD = {"Cable Ties": "length_in", "Split Loom Tubing": "diameter_in", "Braided Sleeving": "diameter_in",
+              "Heat Shrink Tubing": "diameter_in", "Cord Covers": "length_ft", "Wire Duct": "width_in",
+              "Grommets": "hole_diameter_in", "Hook & Loop Straps": "length_in"}
+TO_INCH = {"in": 1.0, "ft": 12.0, "cm": 1 / 2.54, "mm": 1 / 25.4, "m": 39.3701}
+SIZE_TOLERANCE = 0.25  # por encima de esto la talla pedida "no existe": se marca para la generación
+
+
+def to_field_unit(value, unit, field):
+    inches = value * TO_INCH[unit]
+    return inches / 12.0 if field.endswith("_ft") else inches
+
+
+def nearest_size(target, available):
+    best = min(available, key=lambda s: abs(s - target))
+    exact = abs(best - target) / max(target, 1e-9) <= SIZE_TOLERANCE
+    return best, exact
+
+
+def apply_parse(parsed, catalog):
+    """Devuelve (skus_candidatos_ordenados | None, info). None = sin filtros útiles: buscar en todo."""
+    info = {"size_exact": None, "filters": []}
+    pool = catalog
+    cat = parsed.get("category") if parsed.get("category") in CATEGORIES else None
+    if cat:
+        pool = [p for p in pool if p["category"] == cat]
+        info["filters"].append(f"category={cat}")
+    color = (parsed.get("color") or "").lower()
+    if color in COLORS:
+        narrowed = [p for p in pool if p["color"] == color]
+        if narrowed:
+            pool = narrowed
+            info["filters"].append(f"color={color}")
+    if cat and parsed.get("size_value") and parsed.get("size_unit") in TO_INCH:
+        field = SIZE_FIELD[cat]
+        target = to_field_unit(parsed["size_value"], parsed["size_unit"], field)
+        sizes = sorted({p[field] for p in pool if field in p})
+        if sizes:
+            best, exact = nearest_size(target, sizes)
+            pool = [p for p in pool if p.get(field) == best]
+            info["size_exact"] = exact
+            info["filters"].append(f"{field}={best:g} (asked {target:.3g}, exact={exact})")
+    sup = parsed.get("superlative")
+    if sup and pool:
+        if sup == "cheapest":
+            m = min(p["price_usd"] for p in pool)
+            pool = [p for p in pool if p["price_usd"] == m]
+        elif cat:
+            field = SIZE_FIELD[cat]
+            vals = [p[field] for p in pool if field in p]
+            if vals:
+                m = min(vals) if sup == "smallest" else max(vals)
+                pool = [p for p in pool if p.get(field) == m]
+        info["filters"].append(f"superlative={sup}")
+    if not info["filters"]:
+        return None, info
+    return [p["sku"] for p in pool], info

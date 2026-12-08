@@ -98,7 +98,8 @@ class HybridRetriever:
         self.retrievers, self.depth = retrievers, depth
 
     def search(self, query, k=10):
-        return rrf([r.search(query, self.depth) for r in self.retrievers], k=k)
+        depth = max(self.depth, k)
+        return rrf([r.search(query, depth) for r in self.retrievers], k=k)
 
 
 class RouterRetriever:
@@ -128,4 +129,45 @@ class RouterRetriever:
         if len(out) < k:
             seen = set(head)
             out += [(s, sc) for s, sc in self.base.search(norm, k + len(head)) if s not in seen][: k - len(out)]
+        return out
+
+
+class ParsedRetriever:
+    """v3: SKUs (y familia) del parser -> lookup; filtros estructurados -> subconjunto del
+    catálogo; el retriever base ordena dentro del subconjunto. Sin filtros -> base sobre todo."""
+
+    def __init__(self, base, catalog, parser):
+        from rag.structured import apply_parse
+        self.apply_parse = apply_parse
+        self.base, self.catalog, self.parser = base, catalog, parser
+        self.name = base.name + "_p"
+        self.known = {p["sku"] for p in catalog}
+        self.family, self.fam_of = {}, {}
+        for p in catalog:
+            self.family.setdefault(p["family_id"], []).append(p["sku"])
+            self.fam_of[p["sku"]] = p["family_id"]
+        self.last = {}
+
+    def search(self, query, k=10):
+        parsed = self.parser.parse(query)
+        import re
+        skus = [re.sub(r"^CMX[-\s]?(\d{4})$", r"CMX-\1", s.strip().upper()) for s in parsed.get("skus") or []]
+        skus = [s for s in skus if s in self.known]
+        head = list(skus)
+        if skus and parsed.get("wants_variants"):
+            for s in skus:
+                head += [x for x in self.family[self.fam_of[s]] if x not in head]
+        out = [(s, float("inf")) for s in head[:k]]
+        text = parsed.get("search_query") or query
+        allowed, info = (None, {}) if head else self.apply_parse(parsed, self.catalog)
+        self.last = {"parsed": parsed, "info": info}
+        if len(out) < k:
+            seen = set(head)
+            depth = len(self.catalog) if allowed is not None else k + len(head)
+            ranked = [(s, sc) for s, sc in self.base.search(text, depth) if s not in seen]
+            if allowed is not None and allowed:
+                allow = set(allowed)
+                inside = [x for x in ranked if x[0] in allow]
+                ranked = inside + [x for x in ranked if x[0] not in allow]  # los filtrados primero
+            out += ranked[: k - len(out)]
         return out

@@ -10,7 +10,7 @@ No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated f
 - [x] Experiment 1: BM25 vs embeddings (Ollama `nomic-embed-text`) vs hybrid (RRF)
 - [x] Experiment 2: query router (SKU lookup, variant family, size normalization) on the dev set
 - [x] Held-out retrieval set written by a domain expert (20 questions, Spanish original + English translation)
-- [ ] LLM query parser (structured output) to replace the regex router
+- [ ] LLM query parser (`rag/parser.py`, qwen2.5:7b with JSON schema) replacing the regex router — built, evaluation pending
 - [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
 - [ ] Docker
 
@@ -95,6 +95,8 @@ The router overfit the dev set. What the held-out exposed:
 - **Superlatives** ("the smallest cable protector") need sorting, not search.
 - **Units**: "1 meter" has to become 3 ft.
 - **Language**: the catalog is in English. Spanish queries are realistic for a Florida retailer.
+
+Embeddings on the held-out (EN): MRR bm25_r 0.71 / embed_r 0.75 / **hybrid_r 0.81**; P@5 0.42 / **0.69** / 0.60. On human-written questions the semantic retrievers win, the opposite of the templated dev set. Base retriever revised to **hybrid**.
 
 Next: replace the regex router with an LLM query parser that emits structured filters (SKUs, category, size, color, superlative), evaluated on the same held-out.
 

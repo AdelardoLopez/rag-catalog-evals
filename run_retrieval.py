@@ -19,16 +19,18 @@ import yaml
 
 from rag.documents import load_catalog, to_text
 from rag.metrics import score_question
-from rag.retrievers import BM25Retriever, EmbeddingRetriever, HybridRetriever, OllamaEmbedder, RouterRetriever
+from rag.parser import OllamaParser
+from rag.retrievers import (BM25Retriever, EmbeddingRetriever, HybridRetriever, OllamaEmbedder,
+                            ParsedRetriever, RouterRetriever)
 
 METRICS = ["recall@5", "recall@10", "mrr", "precision@5"]
 
 
-def build(methods, catalog, embed_model, ollama_url):
-    """Métodos: bm25, embed, hybrid; con sufijo _r pasan por el router v2 (bm25_r, hybrid_r...)."""
+def build(methods, catalog, embed_model, ollama_url, llm_model="qwen2.5:7b"):
+    """Métodos: bm25, embed, hybrid. Sufijo _r: router regex v2. Sufijo _p: parser LLM v3."""
     skus = [p["sku"] for p in catalog]
     texts = [to_text(p) for p in catalog]
-    bases = {m.removesuffix("_r") for m in methods}
+    bases = {m.removesuffix("_r").removesuffix("_p") for m in methods}
     if "hybrid" in bases:
         bases |= {"bm25", "embed"}
     out = {}
@@ -40,9 +42,13 @@ def build(methods, catalog, embed_model, ollama_url):
         print(f"índice de embeddings: {len(texts)} docs en {time.time() - t:.1f}s")
     if "hybrid" in bases:
         out["hybrid"] = HybridRetriever([out["bm25"], out["embed"]])
+    parser = None
     for m in methods:
         if m.endswith("_r"):
             out[m] = RouterRetriever(out[m.removesuffix("_r")], catalog)
+        elif m.endswith("_p"):
+            parser = parser or OllamaParser(llm_model, ollama_url)
+            out[m] = ParsedRetriever(out[m.removesuffix("_p")], catalog, parser)
     return {m: out[m] for m in methods}
 
 
@@ -63,6 +69,7 @@ def main():
     ap.add_argument("--k", type=int, default=10)
     ap.add_argument("--lang", default="en", help="en|es: campo question_<lang> en sets bilingües (held-out)")
     ap.add_argument("--embed-model", default="nomic-embed-text")
+    ap.add_argument("--llm-model", default="qwen2.5:7b")
     ap.add_argument("--ollama-url", default="http://localhost:11434")
     args = ap.parse_args()
 
@@ -72,7 +79,7 @@ def main():
     for q in questions:
         q.setdefault("question", q.get(f"question_{args.lang}"))
     methods = args.methods.split(",")
-    retrievers = build(methods, catalog, args.embed_model, args.ollama_url)
+    retrievers = build(methods, catalog, args.embed_model, args.ollama_url, args.llm_model)
 
     rows = []
     for q in questions:
@@ -84,7 +91,8 @@ def main():
             rows.append({"id": q["id"], "category": q["category"], "relevance": q["relevance"], "method": name,
                          "question": q["question"], "expected": q["expected_skus"],
                          "retrieved": retrieved, "scores": [round(s, 4) for _, s in hits],
-                         "latency_ms": round(latency_ms, 1), **score_question(q, retrieved, sku_cat)})
+                         "latency_ms": round(latency_ms, 1), **score_question(q, retrieved, sku_cat),
+                         **({"parse": r.last} if getattr(r, "last", None) else {})})
 
     # Tabla: categoría x método, con la métrica principal de cada modo de relevancia
     cats = list(dict.fromkeys(q["category"] for q in questions))
@@ -122,6 +130,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     out = out_dir / f"{time.strftime('%Y%m%d_%H%M%S')}_{Path(args.eval).stem}_{args.lang}_{'-'.join(methods)}.json"
     out.write_text(json.dumps({"eval": args.eval, "k": args.k, "embed_model": args.embed_model,
+                               "llm_model": args.llm_model, "lang": args.lang,
                                "summary": summary, "rows": rows}, indent=1, ensure_ascii=False), encoding="utf-8")
     print(f"\nGuardado: {out}")
 
