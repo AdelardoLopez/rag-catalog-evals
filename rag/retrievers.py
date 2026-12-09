@@ -41,7 +41,7 @@ class BM25Retriever:
 class OllamaEmbedder:
     """nomic-embed-text necesita prefijos de tarea: sin ellos el retrieval empeora mucho."""
 
-    def __init__(self, model="nomic-embed-text", url="http://localhost:11434", cache_dir="results/.emb_cache"):
+    def __init__(self, model="nomic-embed-text", url="http://127.0.0.1:11434", cache_dir="results/.emb_cache"):
         self.model, self.url = model, url.rstrip("/")
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)

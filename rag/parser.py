@@ -14,6 +14,7 @@ Decisiones:
 - Caché en disco por (modelo, prompt, pregunta): las evals se repiten sin pagar latencia.
 """
 import hashlib
+import re
 import json
 import urllib.request
 from pathlib import Path
@@ -39,23 +40,27 @@ SCHEMA = {
                  "size_unit", "superlative", "search_query"],
 }
 
-PROMPT_VERSION = "p1"
+# p2: ejemplo de SKU fuera del catálogo (el de p1 coincidía con uno del held-out y el modelo
+#     lo copiaba en preguntas sin SKU), glosario de cliente en español y regla de "no vendemos".
+PROMPT_VERSION = "p2"
 PROMPT = """You turn a customer question for a cable-management store into JSON filters.
 The question may be in English or Spanish. The catalog is in English.
 
 Catalog categories (use exactly one of these names, or null if unsure):
-- Cable Ties: zip ties, tie wraps, bridas. Hold or bundle cables.
+- Cable Ties: zip ties, tie wraps, bridas. Hold or bundle cables. NOT cable protectors.
 - Split Loom Tubing: corrugated/slit tubing that protects wire harnesses (cars, RVs).
 - Braided Sleeving: expandable mesh sleeve over cables/connectors (PC builds, hoses).
 - Heat Shrink Tubing: tube that shrinks with heat to insulate/seal splices and solder joints.
 - Cord Covers: floor cord covers, wall raceways, adhesive cord channels. "Cable protector",
+  "protector de cable(s)", "cubrecables", "canaleta",
   "cable cover", "hide/cover cables" on floors, walls, desks or walkways.
 - Wire Duct: slotted panel duct inside electrical enclosures / control cabinets.
 - Grommets: desk grommets and panel grommets that finish a cable hole.
 - Hook & Loop Straps: reusable velcro-style straps.
 
 Fields:
-- skus: product codes like CMX-1210 (normalize to "CMX-dddd"; "cmx 1210" -> "CMX-1210").
+- skus: only product codes literally written in the question (normalize "cmx 4321" -> "CMX-4321").
+  If the question has no product code, skus is [].
 - wants_variants: true if they ask for other colors/sizes/options of a given SKU.
 - color: one of {colors} or null. Translate Spanish colors (negro -> black).
 - material: only if explicitly named.
@@ -66,12 +71,30 @@ Fields:
 - search_query: a short English keyword query describing the product (no SKU, no size).
 
 Do not guess. If a field is not stated or clearly implied, use null (or [] / false).
+If they ask for something this store does not sell (cables, markers, paper, barricades...),
+category is null. Ask for the price of a product is not "cheapest".
 
 Question: {question}"""
 
 
+NULLS = {"null", "none", "", "n/a"}
+
+
+def sanitize(parsed, question):
+    """Defensa determinista frente a fallos típicos del LLM:
+    - "null" como texto en vez de null;
+    - SKUs que no aparecen en la pregunta (alucinados): se descartan."""
+    out = {}
+    for k, v in parsed.items():
+        out[k] = None if isinstance(v, str) and v.strip().lower() in NULLS else v
+    digits = set(re.findall(r"\d{4}", question))
+    out["skus"] = [s for s in (out.get("skus") or [])
+                   if isinstance(s, str) and re.search(r"\d{4}", s) and re.search(r"\d{4}", s)[0] in digits]
+    return out
+
+
 class OllamaParser:
-    def __init__(self, model="qwen2.5:7b", url="http://localhost:11434", cache_dir="results/.parse_cache"):
+    def __init__(self, model="qwen2.5:7b", url="http://127.0.0.1:11434", cache_dir="results/.parse_cache"):
         self.model, self.url = model, url.rstrip("/")
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
@@ -89,7 +112,8 @@ class OllamaParser:
         key = hashlib.sha256(f"{self.model}|{PROMPT_VERSION}|{question}".encode()).hexdigest()[:16]
         cache = self.cache_dir / f"{key}.json"
         if cache.exists():
-            return json.loads(cache.read_text(encoding="utf-8"))
-        out = self._call(question)
-        cache.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
-        return out
+            raw = json.loads(cache.read_text(encoding="utf-8"))
+        else:
+            raw = self._call(question)
+            cache.write_text(json.dumps(raw, ensure_ascii=False), encoding="utf-8")
+        return sanitize(raw, question)  # la caché guarda la salida cruda: se puede reanalizar

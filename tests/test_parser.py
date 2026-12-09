@@ -47,3 +47,11 @@ def test_parsed_retriever_variants_and_filters():
     top = [s for s, _ in r.search("q", 5)]
     by = {p["sku"]: p for p in CAT}
     assert all(by[s]["category"] == "Cord Covers" and by[s]["color"] == "black" for s in top)
+
+
+def test_sanitize_drops_hallucinated_skus_and_text_nulls():
+    from rag.parser import sanitize
+    out = sanitize({**EMPTY, "skus": ["CMX-1210", "null"], "color": "null"}, "black cable protectors?")
+    assert out["skus"] == [] and out["color"] is None
+    out = sanitize({**EMPTY, "skus": ["CMX-1210"]}, "precio del cmx 1210")
+    assert out["skus"] == ["CMX-1210"]

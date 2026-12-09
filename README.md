@@ -100,6 +100,20 @@ Embeddings on the held-out (EN): MRR bm25_r 0.71 / embed_r 0.75 / **hybrid_r 0.8
 
 Next: replace the regex router with an LLM query parser that emits structured filters (SKUs, category, size, color, superlative), evaluated on the same held-out.
 
+## Experiment 3 — LLM query parser (prompt p1)
+| | dev v1 (54) | held-out EN (20) | held-out ES (20) |
+|---|---|---|---|
+| hybrid + router: MRR / P@5 | 0.87 / 0.68 | 0.81 / 0.60 | 0.83 / 0.51 |
+| hybrid + parser: MRR / P@5 | 0.81 / 1.00 | **0.94 / 0.91** | 0.69 / 0.56 |
+
+- English held-out: big gain. Superlatives, units ("1 meter") and "color options" now resolve.
+- Spanish: "protector de cable" was parsed as **Cable Ties** in 3 of 4 questions, and the wrong filter is worse than no filter.
+- Bug: the prompt's SKU example (`CMX-1210`) was also in the held-out, and the model **copied it into a question with no SKU**. Fixed in p2: the example now uses a SKU outside the catalog, and a deterministic guard drops any SKU that does not appear in the question text.
+- The dev set regresses on descriptive, spec_filter and typo (R@10 0.99 → 0.93). Under analysis.
+- Latency: ~20 s per question with qwen2.5:7b on the author's laptop (CPU). Not viable for a live chat; a 3B model or an LLM call only when needed are the next experiments.
+
+⚠️ Prompt p2 was changed after looking at held-out v1 errors, so held-out v1 is no longer independent for the parser. Final numbers will come from a new held-out v2.
+
 ## Reproduce
 ```bash
 pip install -r requirements.txt

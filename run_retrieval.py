@@ -70,7 +70,7 @@ def main():
     ap.add_argument("--lang", default="en", help="en|es: campo question_<lang> en sets bilingües (held-out)")
     ap.add_argument("--embed-model", default="nomic-embed-text")
     ap.add_argument("--llm-model", default="qwen2.5:7b")
-    ap.add_argument("--ollama-url", default="http://localhost:11434")
+    ap.add_argument("--ollama-url", default="http://127.0.0.1:11434")
     args = ap.parse_args()
 
     catalog = load_catalog(args.catalog)
