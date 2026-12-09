@@ -55,3 +55,12 @@ def test_sanitize_drops_hallucinated_skus_and_text_nulls():
     assert out["skus"] == [] and out["color"] is None
     out = sanitize({**EMPTY, "skus": ["CMX-1210"]}, "precio del cmx 1210")
     assert out["skus"] == ["CMX-1210"]
+
+
+def test_sanitize_drops_sizes_not_written_by_the_customer():
+    from rag.parser import sanitize
+    out = sanitize({**EMPTY, "size_value": 1.5, "size_unit": "in", "skus": ["CMX-1400"]}, "Do you sell gray zip ties in 14 inch?")
+    assert out["size_value"] is None and out["skus"] == []
+    assert sanitize({**EMPTY, "size_value": 0.25, "size_unit": "in"}, "need heatshrink 1/4 red")["size_value"] == 0.25
+    assert sanitize({**EMPTY, "size_value": 1.5, "size_unit": "in"}, "split loom 1-1/2 inch")["size_value"] == 1.5
+    assert sanitize({**EMPTY, "size_value": 1, "size_unit": "m"}, "tapar 1 metro de cables")["size_value"] == 1

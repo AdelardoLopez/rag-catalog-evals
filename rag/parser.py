@@ -80,16 +80,34 @@ Question: {question}"""
 NULLS = {"null", "none", "", "n/a"}
 
 
+def numbers_in(question):
+    """Números que el cliente escribió: enteros, decimales, fracciones (1/4) y mixtos (1-1/2)."""
+    q = question.replace(",", ".")
+    nums = set()
+    for a, b, c in re.findall(r"\b(\d+)-(\d+)/(\d+)\b", q):
+        nums.add(int(a) + int(b) / int(c))
+    for a, b in re.findall(r"\b(\d+)/(\d+)\b", q):
+        nums.add(int(a) / int(b))
+    for x in re.findall(r"\d+(?:\.\d+)?", q):
+        nums.add(float(x))
+    return nums
+
+
 def sanitize(parsed, question):
     """Defensa determinista frente a fallos típicos del LLM:
     - "null" como texto en vez de null;
-    - SKUs que no aparecen en la pregunta (alucinados): se descartan."""
+    - SKUs que no aparecen en la pregunta (alucinados): se descartan;
+    - medidas que no corresponden a ningún número escrito ("14 inch" leído como 1.5): se descartan.
+    Mejor sin filtro que con un filtro equivocado."""
     out = {}
     for k, v in parsed.items():
         out[k] = None if isinstance(v, str) and v.strip().lower() in NULLS else v
     digits = set(re.findall(r"\d{4}", question))
     out["skus"] = [s for s in (out.get("skus") or [])
                    if isinstance(s, str) and re.search(r"\d{4}", s) and re.search(r"\d{4}", s)[0] in digits]
+    size = out.get("size_value")
+    if isinstance(size, (int, float)) and not any(abs(size - n) < 1e-6 for n in numbers_in(question)):
+        out["size_value"], out["size_unit"] = None, None
     return out
 
 
