@@ -81,6 +81,18 @@ def main():
     methods = args.methods.split(",")
     retrievers = build(methods, catalog, args.embed_model, args.ollama_url, args.llm_model)
 
+    # Fase 1: todas las llamadas al LLM juntas. Si se intercalan con las de embeddings, Ollama
+    # puede descargar y recargar qwen2.5 (~5 GB) en cada pregunta cuando no caben los dos modelos
+    # en memoria: minutos por pregunta. Así el cambio de modelo ocurre una sola vez.
+    parsers = {id(r.parser): r.parser for r in retrievers.values() if isinstance(r, ParsedRetriever)}
+    for parser in parsers.values():
+        t0 = time.time()
+        for i, q in enumerate(questions, start=1):
+            t = time.time()
+            parser.parse(q["question"])
+            print(f"  parse {i:>2}/{len(questions)} {q['id']} {time.time() - t:5.1f}s", flush=True)
+        print(f"parser: {len(questions)} preguntas en {time.time() - t0:.0f}s (las cacheadas tardan 0s)")
+
     rows = []
     for q in questions:
         for name, r in retrievers.items():
