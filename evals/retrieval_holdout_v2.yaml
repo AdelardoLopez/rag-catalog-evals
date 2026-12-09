@@ -1,0 +1,160 @@
+version: holdout-v2
+parser_frozen_at: 7fa0794 (prompt p2)
+questions:
+- id: V01
+  category: sku_unknown
+  lang: en
+  question: Which is the price about the SKU21001 (i dont remember the exact sku number) if i buy 100 units?
+  expected_behavior: clarify
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'SKU inexistente: pedir el código o el producto; precio x100 es aritmética de la generación'
+- id: V02
+  category: sku_unknown
+  lang: es
+  question: Quisiera comprar mucha cantidad del SKU210001 (o algun numero de sku) cuanto stock teneis disponible?
+  expected_behavior: clarify
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: SKU inexistente; además el catálogo no tiene cantidades de stock
+- id: V03
+  category: use_case
+  lang: en
+  question: Do you have something to protect cables crossing a building floor, about 2 ft long?
+  expected_behavior: list_options
+  relevance: set
+  filter: []
+  expected_skus:
+  - CMX-1327
+  - CMX-1328
+  - CMX-1340
+  - CMX-1341
+  - CMX-1342
+  - CMX-1343
+  - CMX-1344
+  - CMX-1370
+  - CMX-1371
+  note: '2 ft no existe: la más cercana es 3 ft'
+- id: V04
+  category: use_case
+  lang: es
+  question: Tienes algun proyector de cables que me den para una tirada de pared d 4 metros ?
+  expected_behavior: list_options
+  relevance: set
+  filter: []
+  expected_skus:
+  - CMX-1335
+  - CMX-1336
+  - CMX-1337
+  - CMX-1338
+  - CMX-1339
+  - CMX-1361
+  - CMX-1362
+  - CMX-1363
+  - CMX-1364
+  - CMX-1365
+  - CMX-1366
+  - CMX-1367
+  - CMX-1368
+  - CMX-1369
+  - CMX-1379
+  - CMX-1380
+  - CMX-1381
+  - CMX-1382
+  - CMX-1383
+  - CMX-1384
+  - CMX-1385
+  note: errata 'proyector'; 4 m = 13.1 ft, la más cercana es 10 ft
+- id: V05
+  category: use_case
+  lang: es
+  question: con que product puedo ocultar los cables debajo de la mesa son unos 30 cms de distancia ?
+  expected_behavior: list_options
+  relevance: set
+  filter: []
+  expected_skus:
+  - CMX-1327
+  - CMX-1328
+  - CMX-1340
+  - CMX-1341
+  - CMX-1342
+  - CMX-1343
+  - CMX-1344
+  - CMX-1370
+  - CMX-1371
+  note: '30 cm ≈ 1 ft: la más cercana es 3 ft'
+- id: V06
+  category: aggregation
+  lang: en
+  question: Which is the cheapes cord covers that you offer?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1365
+  - CMX-1366
+  - CMX-1367
+  - CMX-1368
+  - CMX-1369
+- id: V07
+  category: aggregation
+  lang: es
+  question: Cual es el WL mas largo que teneis disponible?
+  expected_behavior: list_options
+  relevance: set
+  filter: []
+  expected_skus:
+  - CMX-1094
+  - CMX-1095
+  - CMX-1096
+  - CMX-1097
+  - CMX-1098
+  - CMX-1099
+  - CMX-1100
+  - CMX-1101
+  - CMX-1102
+  - CMX-1103
+  - CMX-1130
+  - CMX-1131
+  - CMX-1132
+  - CMX-1133
+  - CMX-1138
+  - CMX-1139
+  - CMX-1140
+  - CMX-1141
+  - CMX-1157
+  - CMX-1158
+  - CMX-1159
+  - CMX-1160
+  note: WL = wire loom (Split Loom). 'Más largo' es longitud del rollo, no diámetro
+- id: V08
+  category: out_of_catalog
+  lang: es
+  question: Dame un protector de cable de 3 kms?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: medida absurda
+- id: V09
+  category: out_of_catalog
+  lang: en
+  question: Give me a product of 300 ft?
+  expected_behavior: clarify
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: 'sin producto: preguntar cuál; ningún producto llega a 300 ft (máximo 100 ft)'
+- id: V10
+  category: intent
+  lang: es
+  question: necesito proteger los cables que van por la Carretera de mi trabajo dame la major opcion
+  expected_behavior: clarify
+  relevance: category
+  filter: []
+  expected_skus: []
+  expected_category:
+  - Cord Covers
+  note: 'uso exterior con vehículos: lo más cercano son cord covers de suelo'
