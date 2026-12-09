@@ -10,7 +10,8 @@ No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated f
 - [x] Experiment 1: BM25 vs embeddings (Ollama `nomic-embed-text`) vs hybrid (RRF)
 - [x] Experiment 2: query router (SKU lookup, variant family, size normalization) on the dev set
 - [x] Held-out retrieval set written by a domain expert (20 questions, Spanish original + English translation)
-- [ ] LLM query parser (`rag/parser.py`, qwen2.5:7b with JSON schema) replacing the regex router — built, evaluation pending
+- [x] LLM query parser (`rag/parser.py`, qwen2.5:7b with JSON schema): held-out v2 MRR 1.00 / P@5 0.88 vs router 0.17 / 0.32
+- [ ] Generation with Ollama + behavior evals (answer / list_options / clarify / refuse) and groundedness
 - [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
 - [ ] Docker
 
@@ -112,7 +113,21 @@ Next: replace the regex router with an LLM query parser that emits structured fi
 - The dev set regresses on descriptive, spec_filter and typo (R@10 0.99 → 0.93). Under analysis.
 - Latency: ~20 s per question with qwen2.5:7b on the author's laptop (CPU). Not viable for a live chat; a 3B model or an LLM call only when needed are the next experiments.
 
-⚠️ Prompt p2 was changed after looking at held-out v1 errors, so held-out v1 is no longer independent for the parser. Final numbers will come from a new held-out v2.
+⚠️ Prompt p2 was changed after looking at held-out v1 errors, so held-out v1 is no longer independent for the parser.
+
+### Retrieval: final numbers
+The parser was **frozen at p2** (commit `7fa0794`) and measured on held-out v2: 10 new questions written by the domain expert without seeing the prompt.
+
+| | hybrid + router | hybrid + parser (p2) |
+|---|---|---|
+| dev v1 (54): R@10 / MRR / P@5 | 0.99 / 0.87 / 0.68 | **1.00 / 0.95 / 1.00** |
+| **held-out v2 (10, unseen): MRR / P@5** | 0.17 / 0.32 | **1.00 / 0.88** |
+
+Only 6 of the 10 held-out questions have a retrieval metric. The other 4 (unknown SKUs, out of catalog) are judged by answer behavior in the generation stage.
+
+**What the metrics missed.** "Dame un protector de cable de 3 kms" was parsed as 3 **m** and matched to a 10 ft cord cover marked as an exact size: the schema had no `km` unit. Retrieval scored perfectly, and the system would still have told a customer "yes, we have it". This is why the next stage evaluates answers, not documents.
+
+Changes after measuring held-out v2 (prompt p3, reported separately): `km` unit, `longest` (roll length) vs `largest` (diameter), "WL" as wire-loom jargon, size tolerance 25% → 10%.
 
 ## Reproduce
 ```bash

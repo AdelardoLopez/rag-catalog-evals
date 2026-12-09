@@ -32,8 +32,8 @@ SCHEMA = {
         "color": {"type": ["string", "null"]},
         "material": {"type": ["string", "null"]},
         "size_value": {"type": ["number", "null"]},
-        "size_unit": {"type": ["string", "null"], "enum": ["in", "ft", "cm", "mm", "m", None]},
-        "superlative": {"type": ["string", "null"], "enum": ["smallest", "largest", "cheapest", None]},
+        "size_unit": {"type": ["string", "null"], "enum": ["in", "ft", "cm", "mm", "m", "km", None]},
+        "superlative": {"type": ["string", "null"], "enum": ["smallest", "largest", "longest", "cheapest", None]},
         "search_query": {"type": "string"},
     },
     "required": ["skus", "wants_variants", "category", "color", "material", "size_value",
@@ -42,13 +42,14 @@ SCHEMA = {
 
 # p2: ejemplo de SKU fuera del catálogo (el de p1 coincidía con uno del held-out y el modelo
 #     lo copiaba en preguntas sin SKU), glosario de cliente en español y regla de "no vendemos".
-PROMPT_VERSION = "p2"
+# p3 (tras medir held-out v2): unidad km, superlativo "longest" distinto de "largest", jerga WL.
+PROMPT_VERSION = "p3"
 PROMPT = """You turn a customer question for a cable-management store into JSON filters.
 The question may be in English or Spanish. The catalog is in English.
 
 Catalog categories (use exactly one of these names, or null if unsure):
 - Cable Ties: zip ties, tie wraps, bridas. Hold or bundle cables. NOT cable protectors.
-- Split Loom Tubing: corrugated/slit tubing that protects wire harnesses (cars, RVs).
+- Split Loom Tubing: corrugated/slit tubing that protects wire harnesses (cars, RVs). Also "WL", "wire loom".
 - Braided Sleeving: expandable mesh sleeve over cables/connectors (PC builds, hoses).
 - Heat Shrink Tubing: tube that shrinks with heat to insulate/seal splices and solder joints.
 - Cord Covers: floor cord covers, wall raceways, adhesive cord channels. "Cable protector",
@@ -65,9 +66,9 @@ Fields:
 - color: one of {colors} or null. Translate Spanish colors (negro -> black).
 - material: only if explicitly named.
 - size_value + size_unit: the size they ask for, as written (1/4 inch -> 0.25 "in";
-  1 metro -> 1 "m"; 30 centimetros -> 30 "cm"). null if no size.
-- superlative: "smallest" / "largest" / "cheapest" if they ask for the smallest, biggest
-  or cheapest; else null.
+  1 metro -> 1 "m"; 30 centimetros -> 30 "cm"; 3 km -> 3 "km"). null if no size.
+- superlative: "smallest" / "largest" (size, diameter) / "longest" (length of the roll or piece) /
+  "cheapest", only if they literally ask for it. "The best option" is not a superlative: null.
 - search_query: a short English keyword query describing the product (no SKU, no size).
 
 Do not guess. If a field is not stated or clearly implied, use null (or [] / false).

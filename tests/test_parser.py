@@ -64,3 +64,19 @@ def test_sanitize_drops_sizes_not_written_by_the_customer():
     assert sanitize({**EMPTY, "size_value": 0.25, "size_unit": "in"}, "need heatshrink 1/4 red")["size_value"] == 0.25
     assert sanitize({**EMPTY, "size_value": 1.5, "size_unit": "in"}, "split loom 1-1/2 inch")["size_value"] == 1.5
     assert sanitize({**EMPTY, "size_value": 1, "size_unit": "m"}, "tapar 1 metro de cables")["size_value"] == 1
+
+
+def test_km_is_never_an_exact_match():
+    target = to_field_unit(3, "km", "length_ft")
+    assert round(target) == 9843
+    assert nearest_size(target, [3, 5, 6, 10]) == (10, False)
+
+
+def test_tolerance_flags_13ft_request_against_10ft():
+    assert nearest_size(to_field_unit(4, "m", "length_ft"), [3, 5, 6, 10]) == (10, False)
+
+
+def test_longest_split_loom_uses_roll_length():
+    allowed, _ = apply_parse({**EMPTY, "category": "Split Loom Tubing", "superlative": "longest"}, CAT)
+    longest = max(p["length_ft"] for p in CAT if p["category"] == "Split Loom Tubing")
+    assert allowed and all(p["length_ft"] == longest for p in CAT if p["sku"] in allowed)

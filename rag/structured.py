@@ -4,8 +4,8 @@ from rag.parser import CATEGORIES, COLORS
 SIZE_FIELD = {"Cable Ties": "length_in", "Split Loom Tubing": "diameter_in", "Braided Sleeving": "diameter_in",
               "Heat Shrink Tubing": "diameter_in", "Cord Covers": "length_ft", "Wire Duct": "width_in",
               "Grommets": "hole_diameter_in", "Hook & Loop Straps": "length_in"}
-TO_INCH = {"in": 1.0, "ft": 12.0, "cm": 1 / 2.54, "mm": 1 / 25.4, "m": 39.3701}
-SIZE_TOLERANCE = 0.25  # por encima de esto la talla pedida "no existe": se marca para la generación
+TO_INCH = {"in": 1.0, "ft": 12.0, "cm": 1 / 2.54, "mm": 1 / 25.4, "m": 39.3701, "km": 39370.1}
+SIZE_TOLERANCE = 0.10  # por encima, la talla pedida "no existe" (0.25 daba 10 ft como exacta para 13.1 ft)
 
 
 def to_field_unit(value, unit, field):
@@ -49,9 +49,11 @@ def apply_parse(parsed, catalog):
             pool = [p for p in pool if p["price_usd"] == m]
         elif cat:
             field = SIZE_FIELD[cat]
+            if sup == "longest" and any("length_ft" in p for p in pool):
+                field = "length_ft"  # "el más largo" = longitud del rollo, no diámetro
             vals = [p[field] for p in pool if field in p]
             if vals:
-                m = min(vals) if sup == "smallest" else max(vals)
+                m = min(vals) if sup == "smallest" else max(vals)  # largest / longest -> máximo
                 pool = [p for p in pool if p.get(field) == m]
         info["filters"].append(f"superlative={sup}")
     if not info["filters"]:
