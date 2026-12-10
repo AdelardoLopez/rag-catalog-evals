@@ -28,11 +28,13 @@ def apply_parse(parsed, catalog):
         pool = [p for p in pool if p["category"] == cat]
         info["filters"].append(f"category={cat}")
     color = (parsed.get("color") or "").lower()
-    if color in COLORS:
-        narrowed = [p for p in pool if p["color"] == color]
+    if color:
+        narrowed = [p for p in pool if p["color"] == color] if color in COLORS else []
         if narrowed:
             pool = narrowed
             info["filters"].append(f"color={color}")
+        else:
+            info["color_missing"] = color  # p. ej. "purple braided sleeving": ese color no existe
     if cat and parsed.get("size_value") and parsed.get("size_unit") in TO_INCH:
         field = SIZE_FIELD[cat]
         target = to_field_unit(parsed["size_value"], parsed["size_unit"], field)

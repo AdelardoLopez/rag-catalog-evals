@@ -41,4 +41,36 @@ def test_signals_mark_inexact_size_and_unknown_code():
     s = format_signals({"parsed": {"skus": ["SKU21001"], "size_value": 3, "size_unit": "km", "category": "Cord Covers"},
                         "info": {"size_exact": False, "filters": ["length_ft=10"]}}, KNOWN)
     assert "NOT in our catalog" in s and "does NOT exist" in s
-    assert "CMX-1210" in build_prompt("price of CMX-1210?", P, None, KNOWN)
+    assert "CMX-1210" in build_prompt("price of CMX-1210?", P, None, KNOWN)[0]
+
+
+def test_code_decides_clear_cases():
+    from rag.generate import decide_behavior
+    assert decide_behavior({"parsed": {"skus": ["CMX1119"]}, "info": {}}, {"CMX-1119"})[0] == "answer"
+    assert decide_behavior({"parsed": {"skus": ["SKU21001"]}, "info": {}}, KNOWN)[0] == "clarify"
+    assert decide_behavior({"parsed": {"skus": [], "category": "Heat Shrink Tubing", "size_value": 2},
+                            "info": {"size_exact": False}}, KNOWN)[0] == "refuse"
+    assert decide_behavior({"parsed": {"skus": [], "category": "Grommets", "size_value": None}, "info": {}}, KNOWN)[0] == "clarify"
+    assert decide_behavior({"parsed": {"skus": [], "category": None}, "info": {}}, KNOWN)[0] is None
+
+
+def test_language_and_list_numbers():
+    from rag.gen_graders import language_ok
+    assert not language_ok("是的，我们有", "Do you sell zip ties?")
+    assert language_ok("Sí, tenemos dos opciones para los cables", "Que producto teneis para los cables?")
+    assert ungrounded("Options:\n1. CMX-1210\n2. CMX-1217", P, "q")[1] == []
+
+
+def test_answer_vs_list_options_is_same_group():
+    g = grade(q("list_options", ["CMX-1210"]), {"behavior": "answer", "skus": ["CMX-1210"], "answer": "CMX-1210 fits."}, P, KNOWN)
+    assert g["behavior_ok"] and not g["behavior_exact"]
+
+
+def test_missing_color_is_refused():
+    from rag.generate import decide_behavior
+    from rag.structured import apply_parse
+    parsed = {"skus": [], "wants_variants": False, "category": "Braided Sleeving", "color": "purple", "material": None,
+              "size_value": 0.5, "size_unit": "in", "superlative": None, "search_query": ""}
+    _, info = apply_parse(parsed, CAT)
+    assert info["color_missing"] == "purple"
+    assert decide_behavior({"parsed": parsed, "info": info}, KNOWN)[0] == "refuse"

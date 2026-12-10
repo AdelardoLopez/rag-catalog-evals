@@ -1,16 +1,19 @@
-"""Generación (v1): el LLM responde al cliente usando SOLO los productos recuperados.
+"""Generación (v2): el código decide el comportamiento cuando puede; el LLM redacta.
 
-Decisiones:
-- Salida estructurada {behavior, skus, answer}. El comportamiento declarado se compara con
-  `expected_behavior` de forma determinista; los SKUs declarados se comparan con los esperados.
-  Sin juez LLM: en el Proyecto 1 un juez de 7B dio TNR 75 %, no fiable.
-- El contexto incluye señales deterministas del parser: si la talla pedida existe
-  (`size_exact`), qué códigos no existen en el catálogo y qué filtros se aplicaron. El LLM
-  decide el comportamiento, pero no tiene que adivinar lo que el código ya sabe (caso "3 km").
-- Top-5 productos: en el retrieval, P@5 es la métrica que hemos optimizado.
+Análisis de errores de g1 (dev 54: PASS 0.39) que motiva cada cambio:
+- El modelo respondía en CHINO o portugués a preguntas en inglés: "reply in the customer's
+  language" no basta con qwen2.5. Ahora el idioma se detecta en código y se ordena explícito.
+- El comportamiento declarado no cuadraba con su propio texto: "no tenemos 3 inch, lo más
+  cercano es 2 inch" (texto correcto) etiquetado como list_options. Cuando las señales del
+  parser son claras (SKU inexistente, talla que no existe, SKUs encontrados), el comportamiento
+  lo decide el código. El LLM solo elige donde hace falta entender la pregunta.
+- Respuestas largas: mediana 48 s por respuesta en CPU, dominada por el decode (TPOT).
+  Ahora: máximo 80 palabras y tope de tokens.
+- Bug: "CMX1119" (sin guion) se marcaba como código inexistente en las señales.
 """
 import hashlib
 import json
+import re
 import urllib.request
 from pathlib import Path
 
@@ -25,24 +28,60 @@ SCHEMA = {
     "required": ["behavior", "skus", "answer"],
 }
 
-GEN_PROMPT_VERSION = "g1"
-PROMPT = """You are the product assistant of a cable-management store. Answer the customer using ONLY
-the products listed below. Reply in the customer's language.
+GEN_PROMPT_VERSION = "g2"
+MAX_TOKENS = 220
 
-Choose exactly one behavior:
-- answer: one product clearly matches (or they asked about specific product codes that exist). Give the facts.
-- list_options: several products match. List the relevant ones (max 5) with their key differences.
-- clarify: you cannot tell which product they need (missing size, unknown product code, no product
-  type). Ask ONE short question. You may name the product type you think fits.
-- refuse: we don't sell what they ask for, or the requested size/spec does not exist. Say so plainly.
-  You may suggest the closest product, but never present it as what they asked for.
+SPANISH_HINTS = re.compile(
+    r"[ñáéíóú¿¡]|\b(que|qué|cual|cuál|tienes|teneis|tenéis|necesito|quisiera|puedo|para|de la|del|"
+    r"los|las|una|algun|algún|cuanto|cuánto|como|cómo|dame|hago|producto|cables de)\b", re.IGNORECASE)
+
+
+def detect_lang(text):
+    return "Spanish" if len(SPANISH_HINTS.findall(text)) >= 2 else "English"
+
+
+def norm_sku(s):
+    m = re.fullmatch(r"\s*CMX[-\s]?(\d{4})\s*", s, re.IGNORECASE)
+    return f"CMX-{m[1]}" if m else s.strip().upper()
+
+
+def decide_behavior(parse, known_skus):
+    """(comportamiento, motivo) cuando las señales deterministas bastan; (None, None) si no."""
+    if not parse:
+        return None, None
+    parsed, info = parse.get("parsed", {}) or {}, parse.get("info", {}) or {}
+    codes = [norm_sku(s) for s in parsed.get("skus") or []]
+    found = [c for c in codes if c in known_skus]
+    if found:
+        return ("list_options" if parsed.get("wants_variants") else "answer"), "product codes found in the catalog"
+    if codes:
+        return "clarify", f"product code(s) {', '.join(codes)} do not exist in the catalog"
+    if info.get("size_exact") is False:
+        return "refuse", "the requested size does not exist; the products listed are the closest size"
+    if info.get("color_missing"):
+        return "refuse", f"we do not carry that product in {info['color_missing']}"
+    if parsed.get("category") and parsed.get("size_value") is None and not parsed.get("superlative") \
+            and not parsed.get("color") and not parsed.get("material"):
+        return "clarify", "the product type is clear but the size is missing"
+    return None, None
+
+
+PROMPT = """You are the product assistant of a cable-management store. Use ONLY the products listed.
+Reply in {lang}. Maximum 80 words. Plain text, no headings.
+
+{decision}
+
+Behaviors:
+- answer: one product, or the specific codes they asked about. Give the requested facts.
+- list_options: several products fit. List up to 5 with what differs between them.
+- clarify: ask ONE short question to get what is missing (code, size or product type).
+- refuse: we don't sell it or that size/spec does not exist. Say so first; you may then offer the
+  closest product, clearly as an alternative.
 
 Rules:
-- Never invent products, codes, prices, sizes or stock. Every number you write must come from the list
-  or from the customer's question.
-- We only know if an item is in stock (yes/no), not quantities.
-- "skus": the product codes you recommend or describe in the answer (empty for clarify/refuse unless
-  you suggest an alternative).
+- Never invent products, codes, prices, sizes or stock. Every number must come from the list or the
+  customer's question. We only know in stock yes/no, not quantities.
+- "skus": the codes you mention as recommendations (may be empty for clarify/refuse).
 
 Signals from the search system (trust them):
 {signals}
@@ -57,37 +96,45 @@ FIELDS = ["sku", "name", "category", "material", "color", "length_in", "diameter
 
 
 def format_products(products):
-    lines = []
-    for p in products:
-        parts = [f"{f}={p[f]}" for f in FIELDS if f in p]
-        lines.append("- " + ", ".join(parts))
-    return "\n".join(lines) if lines else "(no products found)"
+    return "\n".join("- " + ", ".join(f"{f}={p[f]}" for f in FIELDS if f in p) for p in products) \
+        or "(no products found)"
 
 
 def format_signals(parse, known_skus):
     if not parse:
         return "- none"
-    parsed, info = parse.get("parsed", {}), parse.get("info", {}) or {}
+    parsed, info = parse.get("parsed", {}) or {}, parse.get("info", {}) or {}
     out = []
-    unknown = [s for s in parsed.get("skus") or [] if s.upper().replace(" ", "-") not in known_skus]
+    codes = [norm_sku(s) for s in parsed.get("skus") or []]
+    unknown = [c for c in codes if c not in known_skus]
     if unknown:
         out.append(f"- Product code(s) NOT in our catalog: {', '.join(unknown)}")
+    found = [c for c in codes if c in known_skus]
+    if found and parsed.get("wants_variants"):
+        out.append(f"- The products listed include all color/size variants of {', '.join(found)}.")
     if parsed.get("size_value") is not None:
         out.append(f"- Customer asked for size {parsed['size_value']} {parsed.get('size_unit') or ''}".rstrip())
     if info.get("size_exact") is False:
-        out.append("- That exact size does NOT exist. The products below are the closest available size.")
+        out.append("- That exact size does NOT exist. The products listed are the closest available size.")
     elif info.get("size_exact") is True:
         out.append("- The requested size exists.")
+    if info.get("color_missing"):
+        out.append(f"- We do NOT carry this product in {info['color_missing']}.")
     if info.get("filters"):
         out.append(f"- Filters applied: {'; '.join(info['filters'])}")
-    if not parsed.get("category") and not parsed.get("skus"):
+    if not parsed.get("category") and not codes:
         out.append("- No product type of our catalog was recognized in the question.")
     return "\n".join(out) or "- none"
 
 
 def build_prompt(question, products, parse, known_skus):
-    return (PROMPT.replace("{signals}", format_signals(parse, known_skus))
-            .replace("{products}", format_products(products)).replace("{question}", question))
+    beh, why = decide_behavior(parse, known_skus)
+    decision = (f"The system already decided your behavior: {beh} (because {why}). Write the reply for that behavior."
+                if beh else "Choose the behavior yourself.")
+    prompt = (PROMPT.replace("{lang}", detect_lang(question)).replace("{decision}", decision)
+              .replace("{signals}", format_signals(parse, known_skus))
+              .replace("{products}", format_products(products)).replace("{question}", question))
+    return prompt, beh
 
 
 class OllamaGenerator:
@@ -98,17 +145,26 @@ class OllamaGenerator:
 
     def _call(self, prompt):
         body = json.dumps({"model": self.model, "stream": False, "format": SCHEMA,
-                           "options": {"temperature": 0}, "keep_alive": "10m",
+                           "options": {"temperature": 0, "num_predict": MAX_TOKENS}, "keep_alive": "10m",
                            "messages": [{"role": "user", "content": prompt}]}).encode()
         req = urllib.request.Request(f"{self.url}/api/chat", data=body, headers={"Content-Type": "application/json"})
         with urllib.request.urlopen(req, timeout=600) as r:
-            return json.loads(json.loads(r.read())["message"]["content"])
+            resp = json.loads(r.read())
+        out = json.loads(resp["message"]["content"])
+        # Métricas de Ollama (ns): prefill = prompt_eval, decode = eval
+        out["_timing"] = {k: resp.get(k) for k in ("prompt_eval_count", "prompt_eval_duration",
+                                                   "eval_count", "eval_duration", "load_duration")}
+        return out
 
-    def generate(self, prompt):
+    def generate(self, prompt, forced_behavior=None):
         key = hashlib.sha256(f"{self.model}|{GEN_PROMPT_VERSION}|{prompt}".encode()).hexdigest()[:16]
         cache = self.cache_dir / f"{key}.json"
         if cache.exists():
-            return json.loads(cache.read_text(encoding="utf-8"))
-        out = self._call(prompt)
-        cache.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+            out = json.loads(cache.read_text(encoding="utf-8"))
+        else:
+            out = self._call(prompt)
+            cache.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
+        out["llm_behavior"] = out.get("behavior")
+        if forced_behavior:
+            out["behavior"] = forced_behavior
         return out

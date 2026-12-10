@@ -141,6 +141,16 @@ Deterministic graders (`rag/gen_graders.py`), no LLM judge (a 7B judge reached o
 | grounded | every SKU and number in the answer appears in the products shown or the question |
 | consistent | clarify asks a question; answer and list_options name a product |
 
+### Generation v1 → v2: error analysis (dev, 54 questions)
+| Failure | Count | Root cause | Fix in g2 |
+|---|---|---|---|
+| answer ↔ list_options with correct text | 17 | Fuzzy label boundary that doesn't change what the customer gets | Grade by group (respond / clarify / refuse); SKU content is measured by sku_hit |
+| Reply in **Chinese** or Portuguese to English questions | ~15 | "Reply in the customer's language" is not enough for qwen2.5 | Language detected in code and stated explicitly; new language grader |
+| Correct text, wrong declared behavior ("we don't have 3 in, closest is 2 in" labeled list_options) | 6 | The LLM decides what the code already knows | **Code decides the behavior** when signals are clear (codes found or unknown, size or color missing); the LLM writes the text |
+| Numbered lists flagged as invented numbers | ~10 | Grader bug | Ignore list enumerators |
+| "CMX1119" marked as a non-existent code | 1 | SKU normalization bug in the signals | Shared `norm_sku` |
+| Median 48 s per answer | — | Decode-bound: long answers on CPU | Max 80 words, 220 tokens; prefill/decode timing logged |
+
 Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.
 
 ## Reproduce

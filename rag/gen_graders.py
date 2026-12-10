@@ -1,17 +1,23 @@
 """Graders deterministas de la respuesta generada (sin juez LLM).
 
-- behavior: el comportamiento declarado coincide con el esperado.
-- sku_hit: para answer/list_options con SKUs esperados, al menos uno recomendado es correcto.
-- sku_precision: fracción de SKUs recomendados que son correctos (los inventados cuentan en contra).
-- grounded: todo SKU y todo número del texto aparece en los productos mostrados o en la pregunta.
-- consistent: el texto respeta el comportamiento declarado (clarify pregunta; answer/list_options
-  nombra al menos un SKU; refuse no presenta un producto como si fuera lo pedido sin decir que no).
+- behavior: se compara por GRUPO: respond (answer | list_options), clarify, refuse. En g1 el
+  45 % de los fallos eran answer<->list_options con un texto correcto: la frontera entre
+  "un producto" y "varios" no cambia qué hace el sistema por el cliente, y el contenido ya lo
+  miden sku_hit y sku_precision. La etiqueta fina se sigue registrando.
+- language: la respuesta está en el idioma de la pregunta (g1 respondía en chino).
+- grounded: todo SKU y número del texto aparece en los productos o en la pregunta. Se ignoran
+  los números de lista ("1. ", "2) "), que en g1 daban falsos positivos.
+- consistent: clarify pregunta; respond nombra un producto.
 """
 import re
 
+from rag.generate import detect_lang
 from rag.parser import numbers_in
 
 SKU_RE = re.compile(r"\bCMX-?\d{4}\b", re.IGNORECASE)
+CJK = re.compile(r"[぀-ヿ㐀-鿿]")
+ENUM = re.compile(r"(?m)^\s*\d+[.)]\s")
+GROUP = {"answer": "respond", "list_options": "respond", "clarify": "clarify", "refuse": "refuse"}
 
 
 def _norm_sku(s):
@@ -20,7 +26,6 @@ def _norm_sku(s):
 
 
 def ungrounded(answer, products, question):
-    """Devuelve (skus_inventados, números_inventados)."""
     shown = {p["sku"] for p in products}
     bad_skus = sorted({_norm_sku(s) for s in SKU_RE.findall(answer)} - shown)
     allowed = set(numbers_in(question))
@@ -32,35 +37,37 @@ def ungrounded(answer, products, question):
                 allowed.add(float(v))
             elif isinstance(v, str):
                 allowed |= numbers_in(v)
-    text = SKU_RE.sub(" ", answer)
+    text = ENUM.sub(" ", SKU_RE.sub(" ", answer))
     bad_nums = sorted(n for n in numbers_in(text)
                       if not any(abs(n - a) <= 0.011 for a in allowed) and n not in (0, 1))
     return bad_skus, bad_nums
 
 
+def language_ok(answer, question):
+    return not CJK.search(answer) and detect_lang(answer) == detect_lang(question)
+
+
 def grade(q, out, products, known_skus):
-    exp_beh = q["expected_behavior"]
-    beh = out.get("behavior")
+    exp_beh, beh = q["expected_behavior"], out.get("behavior")
     rec = [_norm_sku(s) for s in out.get("skus") or []]
     expected = set(q.get("expected_skus") or [])
     answer = out.get("answer") or ""
     bad_skus, bad_nums = ungrounded(answer, products, q["question"])
 
-    g = {"behavior_ok": beh == exp_beh, "behavior": beh, "expected_behavior": exp_beh,
+    g = {"behavior_ok": GROUP.get(beh) == GROUP.get(exp_beh), "behavior_exact": beh == exp_beh,
+         "behavior": beh, "expected_behavior": exp_beh, "language_ok": language_ok(answer, q["question"]),
          "sku_hit": None, "sku_precision": None,
-         "invented_skus": [s for s in rec if s not in known_skus] + bad_skus,
-         "ungrounded_numbers": bad_nums}
+         "invented_skus": [s for s in rec if s not in known_skus] + bad_skus, "ungrounded_numbers": bad_nums}
     g["grounded"] = not g["invented_skus"] and not bad_nums
-
-    if exp_beh in ("answer", "list_options") and expected:
-        g["sku_hit"] = any(s in expected for s in rec)
-        g["sku_precision"] = (sum(s in expected for s in rec) / len(rec)) if rec else 0.0
-
+    if GROUP.get(exp_beh) == "respond" and expected:
+        g["sku_hit"] = any(s in expected for s in rec) or any(s in expected for s in map(_norm_sku, SKU_RE.findall(answer)))
+        g["sku_precision"] = (sum(s in expected for s in rec) / len(rec)) if rec else None
     if beh == "clarify":
         g["consistent"] = "?" in answer
-    elif beh in ("answer", "list_options"):
+    elif GROUP.get(beh) == "respond":
         g["consistent"] = bool(rec) or bool(SKU_RE.search(answer))
     else:
         g["consistent"] = True
-    g["pass"] = g["behavior_ok"] and g["grounded"] and g["consistent"] and g["sku_hit"] is not False
+    g["pass"] = (g["behavior_ok"] and g["grounded"] and g["consistent"] and g["language_ok"]
+                 and g["sku_hit"] is not False)
     return g
