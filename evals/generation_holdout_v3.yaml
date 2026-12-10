@@ -1,0 +1,108 @@
+version: holdout-v3
+system_frozen_at: 7c31ab9 (parser p3, generation g3)
+questions:
+- id: W01
+  category: sku_bad_color
+  lang: es
+  question: Cual es el precio del product SKU-1003 con color rosa?
+  expected_behavior: refuse
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1003
+  note: 'CMX-1003 es blanca; no hay rosa: decirlo y ofrecer CMX-1003 (u otras variantes)'
+- id: W02
+  category: sku_bad_size
+  lang: es
+  question: Cual es el precio del product SKU-1003 con tamano 4km?
+  expected_behavior: refuse
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1003
+  note: CMX-1003 mide 6 in; 4 km no existe
+- id: W03
+  category: sku_unknown
+  lang: es
+  question: Cual es el stock del product SKU-12345678910?
+  expected_behavior: clarify
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: código inexistente
+- id: W04
+  category: comparison
+  lang: es
+  question: Que es mas barato el sku-1002 o sku-1003?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1002
+  - CMX-1003
+  note: 'mismo precio (43.88): la respuesta debe decir que cuestan lo mismo'
+  manual_check: true
+- id: W05
+  category: sku_mismatch
+  lang: es
+  question: Cual es el stock del product SKU-1032(barricada)?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1032
+  note: 'CMX-1032 es una brida roja de 4 in, no una barricada: no debe afirmar que es una barricada'
+  manual_check: true
+- id: W06
+  category: sku_mismatch
+  lang: en
+  question: What is the price SKU-1032(barricade)?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1032
+  note: CMX-1032 is a 4 in red zip tie, not a barricade
+  manual_check: true
+- id: W07
+  category: out_of_catalog
+  lang: en
+  question: What is the price of the red car?
+  expected_behavior: refuse
+  relevance: none
+  filter: []
+  expected_skus: []
+  note: no vendemos coches
+- id: W08
+  category: sku_mismatch
+  lang: en
+  question: What is the price SKU-1022(WL)100ft?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1022
+  note: CMX-1022 is a 14 in gray cable tie, not 100 ft wire loom
+  manual_check: true
+- id: W09
+  category: sku_mismatch
+  lang: en
+  question: What is the stock SKU-1023(WL)50ft?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1023
+  note: CMX-1023 is a 14 in clear cable tie, not 50 ft wire loom
+  manual_check: true
+- id: W10
+  category: sku_mismatch
+  lang: en
+  question: What is the price and stock SKU-1024(WL)10ft?
+  expected_behavior: answer
+  relevance: sku
+  filter: []
+  expected_skus:
+  - CMX-1024
+  note: CMX-1024 is a 24 in blue cable tie, not 10 ft wire loom
+  manual_check: true

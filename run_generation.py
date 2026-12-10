@@ -78,6 +78,8 @@ def main():
                      "retrieved": [p["sku"] for p in products], "parse": parse, "output": out,
                      "latency_s": round(secs, 1), "behavior_source": "code" if forced else "llm", **g})
         mark = "PASS" if g["pass"] else "FAIL"
+        if q.get("manual_check"):
+            mark += " [revisar a mano]"
         print(f"  {i:>2}/{len(questions)} {q['id']} {secs:5.1f}s {mark} "
               f"{g['behavior']}/{g['expected_behavior']}", flush=True)
 
@@ -114,6 +116,13 @@ def main():
                 why.append("texto incoherente con el comportamiento")
             print(f"  {r['id']} [{r['category']}] {'; '.join(why)}\n     Q: {r['question'][:90]}\n"
                   f"     A: {r['output'].get('answer', '')[:160]}")
+
+    manual = [r for r in rows if any(q.get("manual_check") for q in questions if q["id"] == r["id"])]
+    if manual:
+        print("\nRevisión manual (los graders no pueden comprobar esto):")
+        for r in manual:
+            note = next(q.get("note", "") for q in questions if q["id"] == r["id"])
+            print(f"  {r['id']} criterio: {note}\n     A: {r['output'].get('answer', '')}")
 
     lat = [r["latency_s"] for r in rows]
     print(f"\nLatencia de generación: mediana {statistics.median(lat):.1f}s, máx {max(lat):.1f}s")
