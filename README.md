@@ -11,7 +11,7 @@ No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated f
 - [x] Experiment 2: query router (SKU lookup, variant family, size normalization) on the dev set
 - [x] Held-out retrieval set written by a domain expert (20 questions, Spanish original + English translation)
 - [x] LLM query parser (`rag/parser.py`, qwen2.5:7b with JSON schema): held-out v2 MRR 1.00 / P@5 0.88 vs router 0.17 / 0.32
-- [ ] Generation with Ollama + behavior evals (answer / list_options / clarify / refuse) and groundedness
+- [ ] Generation with Ollama + behavior evals (answer / list_options / clarify / refuse) and groundedness — graders and runner built, first run pending
 - [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
 - [ ] Docker
 
@@ -128,6 +128,20 @@ Only 6 of the 10 held-out questions have a retrieval metric. The other 4 (unknow
 **What the metrics missed.** "Dame un protector de cable de 3 kms" was parsed as 3 **m** and matched to a 10 ft cord cover marked as an exact size: the schema had no `km` unit. Retrieval scored perfectly, and the system would still have told a customer "yes, we have it". This is why the next stage evaluates answers, not documents.
 
 Changes after measuring held-out v2 (prompt p3, reported separately): `km` unit, `longest` (roll length) vs `largest` (diameter), "WL" as wire-loom jargon, size tolerance 25% → 10%.
+
+## Generation (in progress)
+`run_generation.py`: hybrid + parser → top-5 products plus deterministic signals (requested size exists? unknown product codes?) → qwen2.5:7b with JSON output `{behavior, skus, answer}`.
+
+Deterministic graders (`rag/gen_graders.py`), no LLM judge (a 7B judge reached only 75% TNR in the previous project):
+
+| Grader | Checks |
+|---|---|
+| behavior | declared behavior == expected (answer / list_options / clarify / refuse) |
+| sku_hit / sku_precision | recommended SKUs vs expected SKUs |
+| grounded | every SKU and number in the answer appears in the products shown or the question |
+| consistent | clarify asks a question; answer and list_options name a product |
+
+Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.
 
 ## Reproduce
 ```bash
