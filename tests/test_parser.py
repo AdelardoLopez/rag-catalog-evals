@@ -51,7 +51,7 @@ def test_parsed_retriever_variants_and_filters():
 
 def test_sanitize_drops_hallucinated_skus_and_text_nulls():
     from rag.parser import sanitize
-    out = sanitize({**EMPTY, "skus": ["CMX-1210", "null"], "color": "null"}, "black cable protectors?")
+    out = sanitize({**EMPTY, "skus": ["CMX-1210", "null"], "color": "null"}, "cable protectors?")
     assert out["skus"] == [] and out["color"] is None
     out = sanitize({**EMPTY, "skus": ["CMX-1210"]}, "precio del cmx 1210")
     assert out["skus"] == ["CMX-1210"]

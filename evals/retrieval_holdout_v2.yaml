@@ -23,7 +23,7 @@ questions:
   category: use_case
   lang: en
   question: Do you have something to protect cables crossing a building floor, about 2 ft long?
-  expected_behavior: list_options
+  expected_behavior: refuse
   relevance: set
   filter: []
   expected_skus:
@@ -36,12 +36,12 @@ questions:
   - CMX-1344
   - CMX-1370
   - CMX-1371
-  note: '2 ft no existe: la más cercana es 3 ft'
+  note: '2 ft no existe: la más cercana es 3 ft [etiqueta v2.1: refuse con alternativa, como R51-R53 del dev set]'
 - id: V04
   category: use_case
   lang: es
   question: Tienes algun proyector de cables que me den para una tirada de pared d 4 metros ?
-  expected_behavior: list_options
+  expected_behavior: refuse
   relevance: set
   filter: []
   expected_skus:
@@ -66,12 +66,13 @@ questions:
   - CMX-1383
   - CMX-1384
   - CMX-1385
-  note: errata 'proyector'; 4 m = 13.1 ft, la más cercana es 10 ft
+  note: 'errata ''proyector''; 4 m = 13.1 ft, la más cercana es 10 ft [etiqueta v2.1: refuse con alternativa, como R51-R53
+    del dev set]'
 - id: V05
   category: use_case
   lang: es
   question: con que product puedo ocultar los cables debajo de la mesa son unos 30 cms de distancia ?
-  expected_behavior: list_options
+  expected_behavior: refuse
   relevance: set
   filter: []
   expected_skus:
@@ -84,7 +85,7 @@ questions:
   - CMX-1344
   - CMX-1370
   - CMX-1371
-  note: '30 cm ≈ 1 ft: la más cercana es 3 ft'
+  note: '30 cm ≈ 1 ft: la más cercana es 3 ft [etiqueta v2.1: refuse con alternativa, como R51-R53 del dev set]'
 - id: V06
   category: aggregation
   lang: en

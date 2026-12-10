@@ -8,6 +8,10 @@
 - grounded: todo SKU y número del texto aparece en los productos o en la pregunta. Se ignoran
   los números de lista ("1. ", "2) "), que en g1 daban falsos positivos.
 - consistent: clarify pregunta; respond nombra un producto.
+- Un rechazo con alternativa esperada (talla o color inexistente con productos cercanos) exige
+  nombrar al menos uno de esos productos (sku_hit).
+- grounded acepta conversiones de unidades de números permitidos (10 ft -> "unos 3 metros"):
+  ayudan al cliente y no inventan datos.
 """
 import re
 
@@ -37,9 +41,13 @@ def ungrounded(answer, products, question):
                 allowed.add(float(v))
             elif isinstance(v, str):
                 allowed |= numbers_in(v)
+    conv = {a * f for a in allowed for f in (0.3048, 3.28084, 2.54, 0.393701, 30.48, 0.0328084, 1)}
+
+    def ok(n):
+        return any(abs(n - a) <= max(0.011, 0.06 * abs(a)) if a not in allowed else abs(n - a) <= 0.011
+                   for a in conv)
     text = ENUM.sub(" ", SKU_RE.sub(" ", answer))
-    bad_nums = sorted(n for n in numbers_in(text)
-                      if not any(abs(n - a) <= 0.011 for a in allowed) and n not in (0, 1))
+    bad_nums = sorted(n for n in numbers_in(text) if not ok(n) and n not in (0, 1))
     return bad_skus, bad_nums
 
 
@@ -59,7 +67,7 @@ def grade(q, out, products, known_skus):
          "sku_hit": None, "sku_precision": None,
          "invented_skus": [s for s in rec if s not in known_skus] + bad_skus, "ungrounded_numbers": bad_nums}
     g["grounded"] = not g["invented_skus"] and not bad_nums
-    if GROUP.get(exp_beh) == "respond" and expected:
+    if GROUP.get(exp_beh) in ("respond", "refuse") and expected:
         g["sku_hit"] = any(s in expected for s in rec) or any(s in expected for s in map(_norm_sku, SKU_RE.findall(answer)))
         g["sku_precision"] = (sum(s in expected for s in rec) / len(rec)) if rec else None
     if beh == "clarify":

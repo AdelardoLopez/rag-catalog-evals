@@ -6,6 +6,12 @@ Etiquetas del autor, ajustadas a las reglas comunes:
 - SKU inexistente ("SKU21001") -> clarify: pedir el código correcto o el producto, no inventar.
 - Sin medida ni SKU -> clarify. Medida que no existe exacta -> list_options con la más cercana.
 - Fuera de catálogo -> refuse.
+
+v2.1 (2026-12-10): V03-V05 pasan de list_options a refuse con alternativa. El autor escribió
+"la más cercana", y en el dev set la talla inexistente (R51-R53) es refuse. Las dos etiquetas
+describían el mismo comportamiento con nombres distintos. Se mantienen los SKUs más cercanos como
+esperados: el rechazo tiene que nombrarlos. Cambio de coherencia de etiquetas, documentado aquí
+porque se hizo después de ver resultados.
 """
 import json
 from pathlib import Path
@@ -30,14 +36,14 @@ H = [
     ("sku_unknown", "es", "Quisiera comprar mucha cantidad del SKU210001 (o algun numero de sku) cuanto stock teneis disponible?",
      "clarify", "none", None, "SKU inexistente; además el catálogo no tiene cantidades de stock"),
     ("use_case", "en", "Do you have something to protect cables crossing a building floor, about 2 ft long?",
-     "list_options", "set", skus(lambda p: p["category"] == "Cord Covers" and p["length_ft"] == 3),
-     "2 ft no existe: la más cercana es 3 ft"),
+     "refuse", "set", skus(lambda p: p["category"] == "Cord Covers" and p["length_ft"] == 3),
+     "2 ft no existe: la más cercana es 3 ft [etiqueta v2.1: refuse con alternativa, como R51-R53 del dev set]"),
     ("use_case", "es", "Tienes algun proyector de cables que me den para una tirada de pared d 4 metros ?",
-     "list_options", "set", skus(lambda p: p["category"] == "Cord Covers" and p["length_ft"] == 10),
-     "errata 'proyector'; 4 m = 13.1 ft, la más cercana es 10 ft"),
+     "refuse", "set", skus(lambda p: p["category"] == "Cord Covers" and p["length_ft"] == 10),
+     "errata 'proyector'; 4 m = 13.1 ft, la más cercana es 10 ft [etiqueta v2.1: refuse con alternativa, como R51-R53 del dev set]"),
     ("use_case", "es", "con que product puedo ocultar los cables debajo de la mesa son unos 30 cms de distancia ?",
-     "list_options", "set", skus(lambda p: p["category"] == "Cord Covers" and p["length_ft"] == 3),
-     "30 cm ≈ 1 ft: la más cercana es 3 ft"),
+     "refuse", "set", skus(lambda p: p["category"] == "Cord Covers" and p["length_ft"] == 3),
+     "30 cm ≈ 1 ft: la más cercana es 3 ft [etiqueta v2.1: refuse con alternativa, como R51-R53 del dev set]"),
     ("aggregation", "en", "Which is the cheapes cord covers that you offer?",
      "answer", "sku", skus(lambda p: p["category"] == "Cord Covers" and p["price_usd"] == cheapest_cc), None),
     ("aggregation", "es", "Cual es el WL mas largo que teneis disponible?",

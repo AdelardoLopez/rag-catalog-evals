@@ -151,6 +151,23 @@ Deterministic graders (`rag/gen_graders.py`), no LLM judge (a 7B judge reached o
 | "CMX1119" marked as a non-existent code | 1 | SKU normalization bug in the signals | Shared `norm_sku` |
 | Median 48 s per answer | — | Decode-bound: long answers on CPU | Max 80 words, 220 tokens; prefill/decode timing logged |
 
+### Generation v2 → v3
+| | g1 | g2 |
+|---|---|---|
+| dev (54) PASS | 0.39 | **0.94** |
+| language ok | ~0.72 | **1.00** |
+| grounded | 0.83 | **1.00** |
+| held-out v2 (10) PASS | 0.30 | 0.50 |
+
+Latency g2: prefill 20 s + decode 20 s (93 tokens at 4.4 tok/s on CPU). Now half the time is spent reading the prompt.
+
+Remaining failures and g3 changes:
+- Code forced `clarify` but the model listed products without asking (R27, R30) → the reply must end with the question.
+- "Purple braided sleeving": the parser's color enum only listed catalog colors, so *purple* came back null and the missing-color signal was lost → color recovered from the question text in the sanitizer.
+- A refusal said "would you like one of these alternatives?" without naming them → refusals because of size or color must name the closest codes, and the grader requires it.
+- "10 ft (about 3 meters)" was flagged as an invented number → unit conversions of allowed numbers count as grounded.
+- **Label coherence** (changed after seeing results, documented in `build_holdout_v2.py`): V03–V05 were labeled list_options in held-out v2, while the same case (size not available, offer the closest) is `refuse` in the dev set. Unified to refuse-with-alternative.
+
 Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.
 
 ## Reproduce

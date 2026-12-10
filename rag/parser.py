@@ -79,6 +79,12 @@ Question: {question}"""
 
 
 NULLS = {"null", "none", "", "n/a"}
+COLOR_WORDS = {"black": "black", "negro": "black", "negra": "black", "white": "white", "blanco": "white",
+               "blanca": "white", "red": "red", "rojo": "red", "roja": "red", "blue": "blue", "azul": "blue",
+               "gray": "gray", "grey": "gray", "gris": "gray", "yellow": "yellow", "amarillo": "yellow",
+               "green": "green", "verde": "green", "orange": "orange", "naranja": "orange",
+               "transparente": "clear", "purple": "purple", "morado": "purple", "violeta": "purple",
+               "pink": "pink", "rosa": "pink", "brown": "brown", "marron": "brown", "marrón": "brown"}
 
 
 def numbers_in(question):
@@ -106,6 +112,13 @@ def sanitize(parsed, question):
     digits = set(re.findall(r"\d{4}", question))
     out["skus"] = [s for s in (out.get("skus") or [])
                    if isinstance(s, str) and re.search(r"\d{4}", s) and re.search(r"\d{4}", s)[0] in digits]
+    if not out.get("color"):
+        # El enum del prompt solo lista colores del catálogo: un color que no vendemos volvía como null
+        # y se perdía la señal "no lo tenemos en ese color". Se recupera del texto del cliente.
+        for w in re.findall(r"[a-záéíóúñ]+", question.lower()):
+            if w in COLOR_WORDS:
+                out["color"] = COLOR_WORDS[w]
+                break
     size = out.get("size_value")
     if isinstance(size, (int, float)) and not any(abs(size - n) < 1e-6 for n in numbers_in(question)):
         out["size_value"], out["size_unit"] = None, None

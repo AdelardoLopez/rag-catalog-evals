@@ -74,3 +74,24 @@ def test_missing_color_is_refused():
     _, info = apply_parse(parsed, CAT)
     assert info["color_missing"] == "purple"
     assert decide_behavior({"parsed": parsed, "info": info}, KNOWN)[0] == "refuse"
+
+
+def test_color_not_in_catalog_recovered_from_text():
+    from rag.parser import sanitize
+    base = {"skus": [], "wants_variants": False, "category": "Braided Sleeving", "color": None, "material": None,
+            "size_value": 0.5, "size_unit": "in", "superlative": None, "search_query": ""}
+    assert sanitize(base, "Do you have purple braided sleeving, 1/2 inch?")["color"] == "purple"
+    assert sanitize(base, "funda trenzada negra de 1/2")["color"] == "black"
+
+
+def test_unit_conversions_are_grounded():
+    p = {"sku": "CMX-1001", "length_ft": 10, "price_usd": 9.5}
+    assert ungrounded("10 ft (about 3 meters) for $9.50", [p], "q")[1] == []
+    assert ungrounded("costs $12.34", [p], "q")[1] == [12.34]
+
+
+def test_refuse_with_alternative_must_name_it():
+    qq = {"question": "2 ft cord cover?", "expected_behavior": "refuse", "expected_skus": ["CMX-1210"]}
+    bad = grade(qq, {"behavior": "refuse", "skus": [], "answer": "We don't have 2 ft. Want an alternative?"}, P, KNOWN)
+    good = grade(qq, {"behavior": "refuse", "skus": ["CMX-1210"], "answer": "We don't have 2 ft; closest is CMX-1210."}, P, KNOWN)
+    assert not bad["pass"] and good["pass"]

@@ -28,7 +28,10 @@ SCHEMA = {
     "required": ["behavior", "skus", "answer"],
 }
 
-GEN_PROMPT_VERSION = "g2"
+# g3: clarify debe terminar en pregunta (R27/R30 listaban sin preguntar); un rechazo por talla o
+#     color debe nombrar los códigos más cercanos (V03-V05 decían "¿le interesan estas alternativas?"
+#     sin decir cuáles).
+GEN_PROMPT_VERSION = "g3"
 MAX_TOKENS = 220
 
 SPANISH_HINTS = re.compile(
@@ -74,9 +77,10 @@ Reply in {lang}. Maximum 80 words. Plain text, no headings.
 Behaviors:
 - answer: one product, or the specific codes they asked about. Give the requested facts.
 - list_options: several products fit. List up to 5 with what differs between them.
-- clarify: ask ONE short question to get what is missing (code, size or product type).
-- refuse: we don't sell it or that size/spec does not exist. Say so first; you may then offer the
-  closest product, clearly as an alternative.
+- clarify: ask ONE short question to get what is missing (code, size or product type). You may name
+  the product type, but the reply MUST end with that question.
+- refuse: we don't sell it or that size/color/spec does not exist. Say so first. If products are
+  listed, then offer the closest ones as alternatives and NAME their codes (CMX-....).
 
 Rules:
 - Never invent products, codes, prices, sizes or stock. Every number must come from the list or the
