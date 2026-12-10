@@ -109,9 +109,19 @@ def sanitize(parsed, question):
     out = {}
     for k, v in parsed.items():
         out[k] = None if isinstance(v, str) and v.strip().lower() in NULLS else v
-    digits = set(re.findall(r"\d{4}", question))
-    out["skus"] = [s for s in (out.get("skus") or [])
-                   if isinstance(s, str) and re.search(r"\d{4}", s) and re.search(r"\d{4}", s)[0] in digits]
+    # Un código vale si está escrito en la pregunta (se descartan los alucinados). Los reconocibles
+    # se normalizan a CMX-dddd; los desconocidos (SKU21001) se conservan tal cual para avisar.
+    from rag.skus import codes_in_text, compact, norm_code
+    in_text = codes_in_text(question)
+    q = compact(question)
+    kept = []
+    for s in out.get("skus") or []:
+        if not isinstance(s, str):
+            continue
+        c = norm_code(s)
+        if (c in in_text or (compact(s) and compact(s) in q)) and c not in kept:
+            kept.append(c)
+    out["skus"] = kept + [c for c in in_text if c not in kept]
     if not out.get("color"):
         # El enum del prompt solo lista colores del catálogo: un color que no vendemos volvía como null
         # y se perdía la señal "no lo tenemos en ese color". Se recupera del texto del cliente.

@@ -150,8 +150,8 @@ class ParsedRetriever:
 
     def search(self, query, k=10):
         parsed = self.parser.parse(query)
-        import re
-        skus = [re.sub(r"^CMX[-\s]?(\d{4})$", r"CMX-\1", s.strip().upper()) for s in parsed.get("skus") or []]
+        from rag.skus import norm_code
+        skus = [norm_code(s) for s in parsed.get("skus") or []]
         skus = [s for s in skus if s in self.known]
         head = list(skus)
         if skus and parsed.get("wants_variants"):

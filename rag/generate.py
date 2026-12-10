@@ -31,7 +31,7 @@ SCHEMA = {
 # g3: clarify debe terminar en pregunta (R27/R30 listaban sin preguntar); un rechazo por talla o
 #     color debe nombrar los códigos más cercanos (V03-V05 decían "¿le interesan estas alternativas?"
 #     sin decir cuáles).
-GEN_PROMPT_VERSION = "g3"
+GEN_PROMPT_VERSION = "g4"  # g4: códigos SKU-/item/#, conflictos código-descripción (held-out v3)
 MAX_TOKENS = 220
 
 SPANISH_HINTS = re.compile(
@@ -43,9 +43,37 @@ def detect_lang(text):
     return "Spanish" if len(SPANISH_HINTS.findall(text)) >= 2 else "English"
 
 
-def norm_sku(s):
-    m = re.fullmatch(r"\s*CMX[-\s]?(\d{4})\s*", s, re.IGNORECASE)
-    return f"CMX-{m[1]}" if m else s.strip().upper()
+from rag.skus import norm_code as norm_sku
+from rag.structured import SIZE_FIELD, SIZE_TOLERANCE, TO_INCH, to_field_unit
+
+
+def _catalog(known):
+    return known if isinstance(known, dict) else {}
+
+
+def code_conflicts(parsed, found, catalog):
+    """Diferencias entre lo que pide el cliente y el producto del código que da (held-out v3):
+    color o talla que ese producto no tiene (ni sus variantes), o una descripción de otro tipo."""
+    out = {"color": None, "size": None, "type": None}
+    for c in found:
+        p = catalog.get(c)
+        if not p:
+            continue
+        family = [x for x in catalog.values() if x["family_id"] == p["family_id"]]
+        color = (parsed.get("color") or "").lower()
+        if color and all(x["color"] != color for x in family):
+            out["color"] = f"{c} is {p['color']} (variants: {', '.join(sorted({x['color'] for x in family}))}); not available in {color}"
+        size, unit = parsed.get("size_value"), parsed.get("size_unit")
+        field = SIZE_FIELD.get(p["category"])
+        if size is not None and unit in TO_INCH and field in p:
+            asked = to_field_unit(size, unit, field)
+            if abs(p[field] - asked) / max(asked, 1e-9) > SIZE_TOLERANCE:
+                out["size"] = f"{c} is {p[field]:g} {field.split('_')[-1]}; the customer asked for {size:g} {unit}"
+        cat = parsed.get("category")
+        if cat and cat != p["category"]:
+            out["type"] = (f"the customer described a {cat}, but {c} is a {p['name']}. Say what {c} actually is, "
+                           f"then offer {cat} options if listed")
+    return out
 
 
 def decide_behavior(parse, known_skus):
@@ -56,6 +84,15 @@ def decide_behavior(parse, known_skus):
     codes = [norm_sku(s) for s in parsed.get("skus") or []]
     found = [c for c in codes if c in known_skus]
     if found:
+        conf = code_conflicts(parsed, found, _catalog(known_skus))
+        if conf["type"]:
+            # La descripción es de otro tipo de producto: talla y color describen ESE producto, no el
+            # del código. Se responde qué es el código y se ofrece lo descrito (W08-W10).
+            return "answer", "the code exists but the customer described another product type"
+        if conf["color"]:
+            return "refuse", conf["color"]
+        if conf["size"]:
+            return "refuse", conf["size"]
         return ("list_options" if parsed.get("wants_variants") else "answer"), "product codes found in the catalog"
     if codes:
         return "clarify", f"product code(s) {', '.join(codes)} do not exist in the catalog"
@@ -114,6 +151,11 @@ def format_signals(parse, known_skus):
     if unknown:
         out.append(f"- Product code(s) NOT in our catalog: {', '.join(unknown)}")
     found = [c for c in codes if c in known_skus]
+    if found:
+        out.append(f"- Product code(s) found in our catalog: {', '.join(found)}. They exist: never say otherwise.")
+        conf = code_conflicts(parsed, found, _catalog(known_skus))
+        if conf["type"]:
+            out.append(f"- Mismatch: {conf['type']}.")
     if found and parsed.get("wants_variants"):
         out.append(f"- The products listed include all color/size variants of {', '.join(found)}.")
     if parsed.get("size_value") is not None:

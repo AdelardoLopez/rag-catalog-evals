@@ -95,3 +95,43 @@ def test_refuse_with_alternative_must_name_it():
     bad = grade(qq, {"behavior": "refuse", "skus": [], "answer": "We don't have 2 ft. Want an alternative?"}, P, KNOWN)
     good = grade(qq, {"behavior": "refuse", "skus": ["CMX-1210"], "answer": "We don't have 2 ft; closest is CMX-1210."}, P, KNOWN)
     assert not bad["pass"] and good["pass"]
+
+
+def test_code_prefixes():
+    from rag.skus import codes_in_text, norm_code
+    assert codes_in_text("precio del sku-1002 o SKU 1003, item #1004 y cmx1005") == ["CMX-1002", "CMX-1003", "CMX-1004", "CMX-1005"]
+    assert codes_in_text("SKU21001 o SKU-12345678910, 1000 units, 14 inch") == []
+    assert norm_code("SKU-1032(barricada)") == "CMX-1032"
+    assert norm_code("SKU21001") == "SKU21001"
+
+
+def test_sanitize_keeps_written_codes_only():
+    from rag.parser import sanitize
+    base = {"skus": [], "wants_variants": False, "category": None, "color": None, "material": None,
+            "size_value": None, "size_unit": None, "superlative": None, "search_query": ""}
+    assert sanitize({**base, "skus": ["SKU-1032"]}, "What is the price SKU-1032(barricade)?")["skus"] == ["CMX-1032"]
+    assert sanitize({**base, "skus": ["SKU21001"]}, "price about the SKU21001?")["skus"] == ["SKU21001"]
+    assert sanitize(base, "Que es mas barato el sku-1002 o sku-1003?")["skus"] == ["CMX-1002", "CMX-1003"]  # el regex rescata lo que el LLM no extrae
+
+
+def test_code_with_color_or_size_it_does_not_have_is_refused():
+    from rag.generate import decide_behavior
+    pink = {"skus": ["CMX-1003"], "color": "pink", "size_value": None, "size_unit": None, "category": None}
+    assert decide_behavior({"parsed": pink, "info": {}}, BY)[0] == "refuse"
+    km = {"skus": ["CMX-1003"], "color": None, "size_value": 4, "size_unit": "km", "category": None}
+    assert decide_behavior({"parsed": km, "info": {}}, BY)[0] == "refuse"
+    ok = {"skus": ["CMX-1003"], "color": None, "size_value": None, "size_unit": None, "category": None}
+    assert decide_behavior({"parsed": ok, "info": {}}, BY)[0] == "answer"
+
+
+def test_mismatch_signal_tells_what_the_code_is():
+    from rag.generate import format_signals
+    wl = {"skus": ["CMX-1023"], "color": None, "size_value": 50, "size_unit": "ft", "category": "Split Loom Tubing"}
+    s = format_signals({"parsed": wl, "info": {}}, BY)
+    assert "They exist" in s and "Mismatch" in s and "Nylon Cable Tie" in s
+
+
+def test_type_mismatch_answers_instead_of_refusing_on_size():
+    from rag.generate import decide_behavior
+    wl = {"skus": ["CMX-1023"], "color": None, "size_value": 50, "size_unit": "ft", "category": "Split Loom Tubing"}
+    assert decide_behavior({"parsed": wl, "info": {}}, BY)[0] == "answer"

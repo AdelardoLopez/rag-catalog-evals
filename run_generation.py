@@ -69,11 +69,11 @@ def main():
     rows = []
     for i, q in enumerate(questions, 1):
         products, parse = ctx[q["id"]]
-        prompt, forced = build_prompt(q["question"], products, parse, set(by_sku))
+        prompt, forced = build_prompt(q["question"], products, parse, by_sku)
         t = time.time()
         out = gen.generate(prompt, forced)
         secs = time.time() - t
-        g = grade(q, out, products, set(by_sku))
+        g = grade(q, out, products, set(by_sku))  # noqa: el grader solo necesita el conjunto
         rows.append({"id": q["id"], "category": q["category"], "question": q["question"],
                      "retrieved": [p["sku"] for p in products], "parse": parse, "output": out,
                      "latency_s": round(secs, 1), "behavior_source": "code" if forced else "llm", **g})

@@ -168,6 +168,16 @@ Remaining failures and g3 changes:
 - "10 ft (about 3 meters)" was flagged as an invented number → unit conversions of allowed numbers count as grounded.
 - **Label coherence** (changed after seeing results, documented in `build_holdout_v2.py`): V03–V05 were labeled list_options in held-out v2, while the same case (size not available, offer the closest) is `refuse` in the dev set. Unified to refuse-with-alternative.
 
+### Generation held-out v3 (system frozen at g3/p3)
+10 new expert questions, most with product codes: **PASS 0.20**.
+
+One root cause behind 8 of the 8 failures: customers write `SKU-1003`, while the system only recognized `CMX-1003`. The code decided "that product doesn't exist" and the LLM said so, which is false. Manual review also covered customers whose code contradicts their description (`SKU-1032 (barricade)` is a zip tie): the right answer says what the code really is, never that it doesn't exist.
+
+Fix (g4, reported separately because v3 is no longer independent after it):
+- Shared code recognition: `SKU-`, `item #`, `#` + exactly 4 digits → CMX-dddd. 5+ digits stays unknown, so the system asks for clarification.
+- If a code exists but the customer asks for a color or size that the product and its variants don't have → refuse, offering that product.
+- If the customer describes another product type → say what the code is, then offer what they described.
+
 Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.
 
 ## Reproduce
