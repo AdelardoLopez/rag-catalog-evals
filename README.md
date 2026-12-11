@@ -12,7 +12,7 @@ No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated f
 - [x] Held-out retrieval set written by a domain expert (20 questions, Spanish original + English translation)
 - [x] LLM query parser (`rag/parser.py`, qwen2.5:7b with JSON schema): held-out v2 MRR 1.00 / P@5 0.88 vs router 0.17 / 0.32
 - [x] Generation with Ollama + deterministic graders (behavior, language, groundedness, attribute consistency): dev 0.98, independent held-out v3 0.20 → 1.00 after fixes
-- [ ] Docker + demo API
+- [x] Docker + demo API (`api.py`, `docker compose up`)
 - [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
 - [ ] Docker
 
@@ -206,6 +206,16 @@ The attr grader then caught a **regression hidden by PASS 0.98**: for "I'd like 
 Known limitation: global claims ("the longest we offer is 10 ft", when 100 ft exists) are faithful to a top-5 context but false for the catalog. Neither grader can catch them; only a structured query over the whole catalog can.
 
 Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.
+
+## Run the demo API
+Requires [Ollama](https://ollama.com) with `qwen2.5:7b` and `nomic-embed-text` pulled.
+```bash
+docker compose up --build
+# open http://localhost:8000/docs  ->  POST /ask {"question": "Do you have 2 inch heat shrink tubing?"}
+```
+The response includes the answer, the behavior and who decided it (`code` or `llm`), the products shown to the model, the parsed filters and the timings. The first request builds the embedding index (~2 min on CPU); later requests reuse the cache in `results/`.
+
+Fully containerized, no local Ollama (downloads ~5 GB of models): `OLLAMA_URL=http://ollama:11434 docker compose --profile ollama up --build`.
 
 ## Reproduce
 ```bash

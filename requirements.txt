@@ -2,3 +2,6 @@ pyyaml
 pytest
 rank-bm25
 numpy
+fastapi
+uvicorn
+httpx

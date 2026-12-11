@@ -1,0 +1,27 @@
+# Por defecto usa el Ollama que ya tienes en tu máquina (con los modelos descargados).
+#   docker compose up --build            -> API en http://localhost:8000/docs
+# Todo dentro de Docker, sin Ollama local (descarga ~5 GB de modelos la primera vez):
+#   OLLAMA_URL=http://ollama:11434 docker compose --profile ollama up --build
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      LLM_MODEL: ${LLM_MODEL:-qwen2.5:7b}
+      EMBED_MODEL: ${EMBED_MODEL:-nomic-embed-text}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./results:/app/results"]   # cachés de embeddings, parser y generación
+  ollama:
+    image: ollama/ollama:0.5.7
+    profiles: ["ollama"]
+    ports: ["11434:11434"]
+    volumes: ["ollama:/root/.ollama"]
+  ollama-pull:
+    image: ollama/ollama:0.5.7
+    profiles: ["ollama"]
+    depends_on: [ollama]
+    environment: {OLLAMA_HOST: "ollama:11434"}
+    entrypoint: ["sh", "-c", "sleep 5 && ollama pull qwen2.5:7b && ollama pull nomic-embed-text"]
+volumes:
+  ollama: {}
