@@ -1,21 +1,59 @@
 # rag-catalog-evals
 
-RAG over a **synthetic** cable-management product catalog (538 products, 155 variant families, 8 categories), built evals-first.
+A product-search assistant for a cable-management catalog, built **evals-first** with local models only (Ollama: `qwen2.5:7b` + `nomic-embed-text`). It answers customers in English or Spanish, and it knows when to **answer**, **list options**, **ask for a missing detail** or **say we don't carry it**.
 
-No real company data: SKUs (`CMX-xxxx`), names, prices and specs are generated from templates with a fixed seed (`scripts/generate_catalog.py`).
+The catalog is **synthetic** (538 products, 155 variant families of near-duplicate SKUs). There is no real company data.
 
-## Status
-- [x] Synthetic catalog with deliberate near-duplicates (same product in several colors / materials, consecutive SKUs)
-- [x] Retrieval eval set v1: 54 questions, 9 categories, expected SKUs computed from structured filters, reviewed by a domain expert (v0 kept for history)
-- [x] Experiment 1: BM25 vs embeddings (Ollama `nomic-embed-text`) vs hybrid (RRF)
-- [x] Experiment 2: query router (SKU lookup, variant family, size normalization) on the dev set
-- [x] Held-out retrieval set written by a domain expert (20 questions, Spanish original + English translation)
-- [x] LLM query parser (`rag/parser.py`, qwen2.5:7b with JSON schema): held-out v2 MRR 1.00 / P@5 0.88 vs router 0.17 / 0.32
-- [x] Generation with Ollama + deterministic graders (behavior, language, groundedness, attribute consistency): dev 0.98, independent held-out v3 0.20 → 1.00 after fixes
-- [x] Docker + demo API (`api.py`, `docker compose up`)
-- [ ] Generation + RAG triad (context relevance, groundedness, answer relevance)
-- [ ] Docker
+## Results
+| Stage | Development set | Independent held-out (frozen system) |
+|---|---|---|
+| Retrieval: hybrid + LLM parser | MRR 0.95 · P@5 1.00 | MRR **1.00** · P@5 **0.88** (regex router: 0.17 · 0.32) |
+| Generation: end-to-end PASS | 0.98 | **0.20** → 1.00 after fixing the single root cause (not independent) |
 
+Every held-out was written by a domain expert who never saw the prompts, and each one exposed a new failure class:
+1. Customer vocabulary ("cable protector" vs "cord cover").
+2. Units ("3 km" parsed as 3 m).
+3. Product codes written as `SKU-1003`.
+
+## Architecture
+```mermaid
+flowchart LR
+    Q[Customer question<br/>EN / ES] --> P[LLM parser<br/>qwen2.5 · JSON schema]
+    P --> S[Sanitizer<br/>drop invented SKUs and sizes]
+    S --> F[Structured filters<br/>category · color · size + units · superlatives]
+    F --> R[Hybrid retrieval<br/>BM25 + embeddings, RRF]
+    S --> D{Decision in code<br/>code exists? size/color available?}
+    R --> G[LLM writes the reply<br/>top-5 products + signals]
+    D --> G
+    D --> X[Deterministic facts<br/>"Product code X is ..."]
+    G --> A[Answer + behavior + SKUs]
+    X --> A
+```
+**Principle: the LLM handles language; code handles every decision it can verify.** In the dev set, 23 of 54 behaviors are decided by code.
+
+## What I learned (and how I measured it)
+- **Lexical vs semantic depends on who writes the questions.** On templated questions BM25 beat embeddings (R@10 0.88 vs 0.50). On human-written ones the hybrid won (MRR 0.81 vs 0.71).
+- **A perfect retrieval score can still ship a false answer.** "3 km" was parsed as 3 m and matched to a 10 ft product marked as an exact size.
+- **No LLM judge.** A 7B judge reached only 75% TNR against human labels in my previous project. Here I use deterministic graders: behavior, language, groundedness, correct SKU, and **attribute consistency**. The last one caught answers that passed every other check ("CMX-1238 is rated 135°C"; the product is rated 110°C).
+- **Report the honest number.** The frozen system scored 0.20 on held-out v3. Changes made after looking at a held-out are labeled as such.
+
+## Run it
+```bash
+docker compose up --build          # needs local Ollama with the two models pulled
+# http://localhost:8000/docs -> POST /ask {"question": "Do you have 2 inch heat shrink tubing?"}
+```
+Without Docker: `pip install -r requirements.txt && uvicorn api:app --port 8000`.
+
+Evals: `python run_retrieval.py`, `python run_generation.py [--eval evals/generation_holdout_v3.yaml]`, `python -m pytest`.
+
+## Known limitations
+- Global claims ("the longest we offer is 10 ft") are faithful to a top-5 context but can be false for the whole catalog.
+- The parser does not extract temperature constraints (R34).
+- ~40 s per answer on a CPU laptop (≈20 s prefill + ≈20 s decode at 4.5 tok/s). A 3B model and prompt trimming are the next experiments.
+- Held-out sets are small (10–20 questions): a score of 2/10 has a 95% interval of roughly 0.06–0.51.
+
+---
+# Engineering log
 ## Eval set design (`evals/retrieval_v1.yaml`)
 Each question carries the **expected behavior** of the final system and the **relevance mode** that decides its metric.
 
