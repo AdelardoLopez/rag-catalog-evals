@@ -178,6 +178,10 @@ Fix (g4, reported separately because v3 is no longer independent after it):
 - If a code exists but the customer asks for a color or size that the product and its variants don't have → refuse, offering that product.
 - If the customer describes another product type → say what the code is, then offer what they described.
 
+**g4 on held-out v3: PASS 0.70** (dev 0.98 and v2 0.80 unchanged, so no regressions). The 3 remaining failures: when the code and the description clash (`SKU-1022 (WL) 100ft`), the 7B model followed the description and said "we don't sell SKU-1022", even with an explicit "this code exists" signal.
+
+**g5**: in that case the code writes the fact ("Product code CMX-1022 is: Nylon Cable Tie 14 in long - Gray ($23.78, in stock)"), and the LLM never sees the code. It only offers what the customer described.
+
 Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.
 
 ## Reproduce

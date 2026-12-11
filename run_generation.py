@@ -19,7 +19,7 @@ import yaml
 
 from rag.documents import load_catalog
 from rag.gen_graders import grade
-from rag.generate import BEHAVIORS, GEN_PROMPT_VERSION, OllamaGenerator, build_prompt
+from rag.generate import BEHAVIORS, GEN_PROMPT_VERSION, OllamaGenerator, apply_prefix, build_prompt, norm_sku
 from rag.parser import PROMPT_VERSION
 from run_retrieval import build
 
@@ -69,9 +69,11 @@ def main():
     rows = []
     for i, q in enumerate(questions, 1):
         products, parse = ctx[q["id"]]
-        prompt, forced = build_prompt(q["question"], products, parse, by_sku)
+        prompt, forced, prefix = build_prompt(q["question"], products, parse, by_sku)
         t = time.time()
         out = gen.generate(prompt, forced)
+        codes = [c for c in (norm_sku(x) for x in (parse or {}).get("parsed", {}).get("skus") or []) if c in by_sku]
+        out = apply_prefix(out, prefix, codes)
         secs = time.time() - t
         g = grade(q, out, products, set(by_sku))  # noqa: el grader solo necesita el conjunto
         rows.append({"id": q["id"], "category": q["category"], "question": q["question"],

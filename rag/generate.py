@@ -31,7 +31,10 @@ SCHEMA = {
 # g3: clarify debe terminar en pregunta (R27/R30 listaban sin preguntar); un rechazo por talla o
 #     color debe nombrar los códigos más cercanos (V03-V05 decían "¿le interesan estas alternativas?"
 #     sin decir cuáles).
-GEN_PROMPT_VERSION = "g4"  # g4: códigos SKU-/item/#, conflictos código-descripción (held-out v3)
+GEN_PROMPT_VERSION = "g5"
+# g4: códigos SKU-/item/#, conflictos código-descripción (held-out v3).
+# g5: si el código y la descripción del cliente chocan, el LLM seguía la descripción y negaba que
+#     el código existiera (W08-W10). Ahora el código redacta el hecho y el LLM no ve el código.
 MAX_TOKENS = 220
 
 SPANISH_HINTS = re.compile(
@@ -173,14 +176,42 @@ def format_signals(parse, known_skus):
     return "\n".join(out) or "- none"
 
 
+def code_fact(code, p, lang):
+    """Frase determinista con lo que ES un código: la escribe el código, no el LLM."""
+    stock = ("en stock" if p["in_stock"] else "sin stock") if lang == "Spanish" else \
+            ("in stock" if p["in_stock"] else "out of stock")
+    if lang == "Spanish":
+        return f"El código {code} corresponde a: {p['name']} (${p['price_usd']}, {stock})."
+    return f"Product code {code} is: {p['name']} (${p['price_usd']}, {stock})."
+
+
 def build_prompt(question, products, parse, known_skus):
+    """Devuelve (prompt, comportamiento_forzado, prefijo_determinista)."""
+    from rag.skus import CODE_IN_TEXT
     beh, why = decide_behavior(parse, known_skus)
-    decision = (f"The system already decided your behavior: {beh} (because {why}). Write the reply for that behavior."
-                if beh else "Choose the behavior yourself.")
-    prompt = (PROMPT.replace("{lang}", detect_lang(question)).replace("{decision}", decision)
+    lang = detect_lang(question)
+    prefix = ""
+    parsed = (parse or {}).get("parsed", {}) or {}
+    catalog = _catalog(known_skus)
+    found = [c for c in (norm_sku(x) for x in parsed.get("skus") or []) if c in known_skus]
+    conf = code_conflicts(parsed, found, catalog) if found and catalog else {"type": None}
+    if conf["type"]:
+        # El LLM no ve el código: solo ofrece lo que el cliente describió. El hecho sobre el código
+        # se antepone de forma determinista.
+        prefix = " ".join(code_fact(c, catalog[c], lang) for c in found)
+        question = CODE_IN_TEXT.sub("", question).replace("()", "").strip()
+        products = [p for p in products if p["sku"] not in found]
+        parse = {"parsed": {**parsed, "skus": []}, "info": (parse or {}).get("info", {})}
+        decision = (f"The customer is looking for {parsed.get('category')}. Offer the matching options from the "
+                    f"list (list_options). Do not mention any product code they wrote; that is handled separately.")
+        beh = "list_options"
+    else:
+        decision = (f"The system already decided your behavior: {beh} (because {why}). Write the reply for that behavior."
+                    if beh else "Choose the behavior yourself.")
+    prompt = (PROMPT.replace("{lang}", lang).replace("{decision}", decision)
               .replace("{signals}", format_signals(parse, known_skus))
               .replace("{products}", format_products(products)).replace("{question}", question))
-    return prompt, beh
+    return prompt, (("answer" if prefix else beh)), prefix
 
 
 class OllamaGenerator:
@@ -203,7 +234,9 @@ class OllamaGenerator:
         return out
 
     def generate(self, prompt, forced_behavior=None):
-        key = hashlib.sha256(f"{self.model}|{GEN_PROMPT_VERSION}|{prompt}".encode()).hexdigest()[:16]
+        # La clave es el prompt exacto (no la versión): si un cambio no altera el prompt de una
+        # pregunta, su respuesta cacheada sigue siendo válida y no se paga otra vez la latencia.
+        key = hashlib.sha256(f"{self.model}|{MAX_TOKENS}|{prompt}".encode()).hexdigest()[:16]
         cache = self.cache_dir / f"{key}.json"
         if cache.exists():
             out = json.loads(cache.read_text(encoding="utf-8"))
@@ -214,3 +247,14 @@ class OllamaGenerator:
         if forced_behavior:
             out["behavior"] = forced_behavior
         return out
+
+
+def apply_prefix(out, prefix, codes):
+    """Antepone el hecho determinista y registra el código como SKU mencionado."""
+    if not prefix:
+        return out
+    out = dict(out)
+    out["answer"] = f"{prefix} {out.get('answer', '')}".strip()
+    out["skus"] = list(dict.fromkeys(list(codes) + list(out.get("skus") or [])))
+    out["deterministic_prefix"] = prefix
+    return out

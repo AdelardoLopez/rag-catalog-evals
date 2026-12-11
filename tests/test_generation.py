@@ -135,3 +135,14 @@ def test_type_mismatch_answers_instead_of_refusing_on_size():
     from rag.generate import decide_behavior
     wl = {"skus": ["CMX-1023"], "color": None, "size_value": 50, "size_unit": "ft", "category": "Split Loom Tubing"}
     assert decide_behavior({"parsed": wl, "info": {}}, BY)[0] == "answer"
+
+
+def test_mismatch_code_fact_is_deterministic_and_llm_does_not_see_the_code():
+    from rag.generate import apply_prefix, build_prompt
+    parse = {"parsed": {"skus": ["CMX-1022"], "color": None, "size_value": 100, "size_unit": "ft",
+                        "category": "Split Loom Tubing"}, "info": {}}
+    prompt, beh, prefix = build_prompt("What is the price SKU-1022(WL)100ft?", [BY["CMX-1022"], BY["CMX-1096"]], parse, BY)
+    assert beh == "answer" and "Nylon Cable Tie 14 in long - Gray" in prefix and "23.78" in prefix
+    assert "SKU-1022" not in prompt.split("Customer:")[1] and "CMX-1022" not in prompt
+    out = apply_prefix({"behavior": "answer", "skus": ["CMX-1096"], "answer": "For wire loom: CMX-1096."}, prefix, ["CMX-1022"])
+    assert out["answer"].startswith("Product code CMX-1022 is") and out["skus"][0] == "CMX-1022"
