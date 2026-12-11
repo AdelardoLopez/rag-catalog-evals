@@ -75,7 +75,7 @@ def main():
         codes = [c for c in (norm_sku(x) for x in (parse or {}).get("parsed", {}).get("skus") or []) if c in by_sku]
         out = apply_prefix(out, prefix, codes)
         secs = time.time() - t
-        g = grade(q, out, products, set(by_sku))  # noqa: el grader solo necesita el conjunto
+        g = grade(q, out, products, set(by_sku), by_sku)
         rows.append({"id": q["id"], "category": q["category"], "question": q["question"],
                      "retrieved": [p["sku"] for p in products], "parse": parse, "output": out,
                      "latency_s": round(secs, 1), "behavior_source": "code" if forced else "llm", **g})
@@ -86,13 +86,13 @@ def main():
               f"{g['behavior']}/{g['expected_behavior']}", flush=True)
 
     # Resumen por categoría
-    print(f"\n{'category':<15} {'n':>2}  pass  behav  lang  grounded  sku_hit")
+    print(f"\n{'category':<15} {'n':>2}  pass  behav  lang  grounded  sku_hit  attr")
     cats = list(dict.fromkeys(r["category"] for r in rows))
     for c in cats + ["ALL"]:
         sel = [r for r in rows if c == "ALL" or r["category"] == c]
         print(f"{c:<15} {len(sel):>2}  {rate([r['pass'] for r in sel])}  {rate([r['behavior_ok'] for r in sel])}"
               f"  {rate([r['language_ok'] for r in sel])}   {rate([r['grounded'] for r in sel])}     "
-              f"{rate([r['sku_hit'] for r in sel])}")
+              f"{rate([r['sku_hit'] for r in sel])}   {rate([r['attr_consistent'] for r in sel])}")
     src = Counter(r["behavior_source"] for r in rows)
     print(f"comportamiento decidido por código: {src['code']} | por el LLM: {src['llm']}")
 
@@ -118,6 +118,12 @@ def main():
                 why.append("texto incoherente con el comportamiento")
             print(f"  {r['id']} [{r['category']}] {'; '.join(why)}\n     Q: {r['question'][:90]}\n"
                   f"     A: {r['output'].get('answer', '')[:160]}")
+
+    attr = [r for r in rows if r.get("attribute_errors")]
+    if attr:
+        print("\nNúmeros atribuidos al producto equivocado (grader informativo, revisar):")
+        for r in attr:
+            print(f"  {r['id']} {r['attribute_errors']}\n     A: {r['output'].get('answer', '')[:200]}")
 
     manual = [r for r in rows if any(q.get("manual_check") for q in questions if q["id"] == r["id"])]
     if manual:

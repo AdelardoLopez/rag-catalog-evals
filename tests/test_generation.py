@@ -146,3 +146,19 @@ def test_mismatch_code_fact_is_deterministic_and_llm_does_not_see_the_code():
     assert "SKU-1022" not in prompt.split("Customer:")[1] and "CMX-1022" not in prompt
     out = apply_prefix({"behavior": "answer", "skus": ["CMX-1096"], "answer": "For wire loom: CMX-1096."}, prefix, ["CMX-1022"])
     assert out["answer"].startswith("Product code CMX-1022 is") and out["skus"][0] == "CMX-1022"
+
+
+def test_attribute_errors_catch_numbers_on_the_wrong_product():
+    from rag.gen_graders import attribute_errors
+    assert attribute_errors("We have CMX-1238, rated up to 135°C.", BY) == [("CMX-1238", 135.0)]
+    assert attribute_errors("We have CMX-1238, rated up to 110°C, $43.6.", BY) == []
+    assert attribute_errors("Two options for 10 ft split loom: CMX-1098 and CMX-1096.", BY) == []  # 2 SKUs: no se juzga
+    assert attribute_errors("The 10 ft option is CMX-1098.", BY) == [("CMX-1098", 10.0)]
+
+
+def test_feet_on_split_loom_filter_roll_length():
+    from rag.structured import apply_parse
+    parsed = {"skus": [], "wants_variants": False, "category": "Split Loom Tubing", "color": None, "material": None,
+              "size_value": 50, "size_unit": "ft", "superlative": None, "search_query": ""}
+    allowed, info = apply_parse(parsed, CAT)
+    assert info["size_exact"] is True and all(BY[s]["length_ft"] == 50 for s in allowed)

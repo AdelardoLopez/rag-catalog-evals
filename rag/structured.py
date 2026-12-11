@@ -37,6 +37,10 @@ def apply_parse(parsed, catalog):
             info["color_missing"] = color  # p. ej. "purple braided sleeving": ese color no existe
     if cat and parsed.get("size_value") and parsed.get("size_unit") in TO_INCH:
         field = SIZE_FIELD[cat]
+        # "50 ft de split loom" es la longitud del rollo, no el diámetro (held-out v3, W09/W10): una
+        # medida en ft/m/km sobre una categoría medida en diámetro o ancho se aplica a length_ft.
+        if parsed["size_unit"] in ("ft", "m", "km") and field != "length_ft" and any("length_ft" in p for p in pool):
+            field = "length_ft"
         target = to_field_unit(parsed["size_value"], parsed["size_unit"], field)
         sizes = sorted({p[field] for p in pool if field in p})
         if sizes:

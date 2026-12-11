@@ -182,6 +182,12 @@ Fix (g4, reported separately because v3 is no longer independent after it):
 
 **g5**: in that case the code writes the fact ("Product code CMX-1022 is: Nylon Cable Tie 14 in long - Gray ($23.78, in stock)"), and the LLM never sees the code. It only offers what the customer described.
 
+**g5 on held-out v3: PASS 1.00** (dev 0.98, v2 0.80 unchanged). A manual fact-check against the catalog still found 2 false answers that every grader passed:
+- "We don't have 50 ft split loom" (we do) and "10 ft split loom: CMX-1098" (it is 100 ft). Root cause, a retrieval bug: a size in **ft** on a category measured by **diameter** was applied to the diameter, so the 50 ft rolls never reached the context. Fixed: ft/m/km on those categories filters the roll length.
+- Why the graders missed it: `grounded` only checks that a number exists *somewhere* (the question said "50 ft"). New **attr_consistent** grader (informational for now): in a sentence that names one SKU, every number must be an attribute of that product. It catches R34 ("CMX-1238 rated up to 135°C", the product is rated 110°C) and "the 10 ft option is CMX-1098".
+
+Known limitation: global claims ("the longest we offer is 10 ft", when 100 ft exists) are faithful to a top-5 context but false for the catalog. Neither grader can catch them; only a structured query over the whole catalog can.
+
 Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.
 
 ## Reproduce

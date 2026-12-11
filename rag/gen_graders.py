@@ -10,6 +10,10 @@
 - consistent: clarify pregunta; respond nombra un producto.
 - Un rechazo con alternativa esperada (talla o color inexistente con productos cercanos) exige
   nombrar al menos uno de esos productos (sku_hit).
+- attr_consistent (informativo, no cuenta para pass todavía): en una frase que nombra UN solo SKU,
+  cada número debe ser un atributo de ese producto (o su conversión). Detecta lo que grounded no
+  ve: "CMX-1238 is rated up to 135°C" (aguanta 110; el 135 venía de la pregunta) o "10 ft split
+  loom: CMX-1098" (mide 100 ft).
 - grounded acepta conversiones de unidades de números permitidos (10 ft -> "unos 3 metros"):
   ayudan al cliente y no inventan datos.
 """
@@ -51,11 +55,52 @@ def ungrounded(answer, products, question):
     return bad_skus, bad_nums
 
 
+DIMENSIONS = {"length_in", "diameter_in", "length_ft", "width_in", "hole_diameter_in"}
+LENGTH_FACTORS = (0.3048, 3.28084, 2.54, 0.393701, 30.48, 0.0328084, 12, 1 / 12, 25.4)
+
+
+def _values(p):
+    """Valores admitidos para un producto: sus atributos tal cual y, solo para medidas,
+    conversiones de unidades. Convertir también precios o temperaturas lo hacía tan permisivo que
+    135 °C cuadraba con 55 °C x 2.54."""
+    vals = set()
+    for k, v in p.items():
+        if isinstance(v, bool) or k == "sku":
+            continue
+        if isinstance(v, (int, float)):
+            vals.add(float(v))
+            if k in DIMENSIONS:
+                vals |= {v * f for f in LENGTH_FACTORS}
+        elif isinstance(v, str):
+            vals |= numbers_in(v)
+    return vals
+
+
+def attribute_errors(answer, catalog):
+    """[(sku, número)] de números atribuidos a un producto que no tiene ese valor."""
+    errors = []
+    for sent in re.split(r"(?<=[.!?;])\s+|\n+", ENUM.sub(" ", answer)):
+        codes = {_norm_sku(c) for c in SKU_RE.findall(sent)}
+        if len(codes) != 1:
+            continue
+        code = codes.pop()
+        p = catalog.get(code)
+        if not p:
+            continue
+        vals = _values(p)
+        for n in numbers_in(SKU_RE.sub(" ", sent)):
+            if n in (0, 1):
+                continue
+            if not any(abs(n - v) <= max(0.011, 0.03 * abs(v)) for v in vals):
+                errors.append((code, n))
+    return errors
+
+
 def language_ok(answer, question):
     return not CJK.search(answer) and detect_lang(answer) == detect_lang(question)
 
 
-def grade(q, out, products, known_skus):
+def grade(q, out, products, known_skus, catalog=None):
     exp_beh, beh = q["expected_behavior"], out.get("behavior")
     rec = [_norm_sku(s) for s in out.get("skus") or []]
     expected = set(q.get("expected_skus") or [])
@@ -67,6 +112,8 @@ def grade(q, out, products, known_skus):
          "sku_hit": None, "sku_precision": None,
          "invented_skus": [s for s in rec if s not in known_skus] + bad_skus, "ungrounded_numbers": bad_nums}
     g["grounded"] = not g["invented_skus"] and not bad_nums
+    g["attribute_errors"] = attribute_errors(answer, catalog) if catalog else []
+    g["attr_consistent"] = not g["attribute_errors"] if catalog else None
     if GROUP.get(exp_beh) in ("respond", "refuse") and expected:
         g["sku_hit"] = any(s in expected for s in rec) or any(s in expected for s in map(_norm_sku, SKU_RE.findall(answer)))
         g["sku_precision"] = (sum(s in expected for s in rec) / len(rec)) if rec else None
