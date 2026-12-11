@@ -1,4 +1,4 @@
-category,family_id,name,sku,channels,color,description,diameter_in,hole_diameter_in,in_stock,length_ft,length_in,material,pack_qty,price_usd,temp_max_c,temp_min_c,tensile_lb,width_in
+﻿category,family_id,name,sku,channels,color,description,diameter_in,hole_diameter_in,in_stock,length_ft,length_in,material,pack_qty,price_usd,temp_max_c,temp_min_c,tensile_lb,width_in
 Cable Ties,F1000,Nylon Cable Tie 4 in long - Red,CMX-1000,,red,Nylon Cable Tie made of nylon 6/6. Bundles cables in server racks and control panels. Also known as tie wrap. Rated from -40°C to 85°C.,,,True,,4,nylon 6/6,100,17.62,85,-40,40,
 Cable Ties,F1000,Nylon Cable Tie 4 in long - Green,CMX-1001,,green,Professional tie wrap (nylon 6/6) sold in packs of 100. Secures wiring harnesses in automotive projects. 4 in long.,,,True,,4,nylon 6/6,100,17.62,85,-40,40,
 Cable Ties,F1002,Nylon Cable Tie 6 in long - Orange,CMX-1002,,orange,Professional cable strap (nylon 6/6) sold in packs of 100. Secures wiring harnesses in automotive projects. 6 in long.,,,True,,6,nylon 6/6,100,43.88,85,-40,75,

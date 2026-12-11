@@ -186,6 +186,8 @@ Fix (g4, reported separately because v3 is no longer independent after it):
 - "We don't have 50 ft split loom" (we do) and "10 ft split loom: CMX-1098" (it is 100 ft). Root cause, a retrieval bug: a size in **ft** on a category measured by **diameter** was applied to the diameter, so the 50 ft rolls never reached the context. Fixed: ft/m/km on those categories filters the roll length.
 - Why the graders missed it: `grounded` only checks that a number exists *somewhere* (the question said "50 ft"). New **attr_consistent** grader (informational for now): in a sentence that names one SKU, every number must be an attribute of that product. It catches R34 ("CMX-1238 rated up to 135°C", the product is rated 110°C) and "the 10 ft option is CMX-1098".
 
+Follow-up: the ft fix lived in the structured filter, which was skipped for questions with a product code, so W09/W10 kept their stale context (all answers came from the cache). Now the context is filled with the product the customer *describes* even when they also give a code. The attr grader also learned to follow the previous sentence ("It is rated up to 135°C") and to skip negations ("we don't have CMX-1003 in 4 km").
+
 Known limitation: global claims ("the longest we offer is 10 ft", when 100 ft exists) are faithful to a top-5 context but false for the catalog. Neither grader can catch them; only a structured query over the whole catalog can.
 
 Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.

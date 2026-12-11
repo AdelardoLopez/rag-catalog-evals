@@ -162,3 +162,24 @@ def test_feet_on_split_loom_filter_roll_length():
               "size_value": 50, "size_unit": "ft", "superlative": None, "search_query": ""}
     allowed, info = apply_parse(parsed, CAT)
     assert info["size_exact"] is True and all(BY[s]["length_ft"] == 50 for s in allowed)
+
+
+def test_attribute_grader_follows_previous_sentence_and_skips_negations():
+    from rag.gen_graders import attribute_errors
+    r34 = "We have the Red heat shrink (sku=CMX-1238) available. It meets your requirements and is rated up to 135°C."
+    assert attribute_errors(r34, BY) == [("CMX-1238", 135.0)]
+    w02 = "No vendemos el SKU CMX-1003 en el tamaño de 4 km. Lo más cercano es CMX-1003, de 6 pulgadas."
+    assert attribute_errors(w02, BY) == []
+
+
+def test_code_questions_fill_context_with_described_product():
+    from rag.retrievers import BM25Retriever, ParsedRetriever
+    parsed = {"skus": ["SKU-1023"], "wants_variants": False, "category": "Split Loom Tubing", "color": None,
+              "material": None, "size_value": 50, "size_unit": "ft", "superlative": None, "search_query": "wire loom"}
+
+    class P:
+        def parse(self, q):
+            return parsed
+    r = ParsedRetriever(BM25Retriever([p["sku"] for p in CAT], [p["description"] for p in CAT]), CAT, P())
+    got = [s for s, _ in r.search("What is the stock SKU-1023(WL)50ft?", 5)]
+    assert got[0] == "CMX-1023" and all(BY[s]["length_ft"] == 50 for s in got[1:])

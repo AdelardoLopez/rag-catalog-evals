@@ -76,14 +76,25 @@ def _values(p):
     return vals
 
 
+NEGATION = re.compile(r"\b(don't|do not|doesn't|not|no|never|isn't|aren't|nada|ningún|ninguna|sin)\b",
+                      re.IGNORECASE)
+
+
 def attribute_errors(answer, catalog):
-    """[(sku, número)] de números atribuidos a un producto que no tiene ese valor."""
-    errors = []
+    """[(sku, número)] de números atribuidos a un producto que no tiene ese valor.
+    - Una frase sin SKU hereda el de la frase anterior si esa nombraba uno solo ("It is rated up
+      to 135°C" tras "We have CMX-1238", R34).
+    - Las frases con negación no se juzgan: "no tenemos CMX-1003 en 4 km" repite la medida pedida."""
+    errors, last = [], None
     for sent in re.split(r"(?<=[.!?;])\s+|\n+", ENUM.sub(" ", answer)):
         codes = {_norm_sku(c) for c in SKU_RE.findall(sent)}
-        if len(codes) != 1:
+        if len(codes) > 1:
+            last = None
             continue
-        code = codes.pop()
+        code = codes.pop() if codes else last
+        last = code
+        if not code or NEGATION.search(sent):
+            continue
         p = catalog.get(code)
         if not p:
             continue

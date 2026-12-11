@@ -159,8 +159,16 @@ class ParsedRetriever:
                 head += [x for x in self.family[self.fam_of[s]] if x not in head]
         out = [(s, float("inf")) for s in head[:k]]
         text = parsed.get("search_query") or query
-        allowed, info = (None, {}) if head else self.apply_parse(parsed, self.catalog)
-        self.last = {"parsed": parsed, "info": info}
+        if head:
+            # Con código, el relleno del contexto sigue lo que el cliente DESCRIBE (W09: "SKU-1023 (WL)
+            # 50ft" debe traer split loom de 50 ft). Solo si hay algo que filtrar además del código.
+            desc = {**parsed, "skus": []}
+            allowed, fill_info = (self.apply_parse(desc, self.catalog) if parsed.get("category") else (None, {}))
+            info = {}  # las señales de talla/color de un código las calcula code_conflicts
+            self.last = {"parsed": parsed, "info": info, "fill_info": fill_info}
+        else:
+            allowed, info = self.apply_parse(parsed, self.catalog)
+            self.last = {"parsed": parsed, "info": info}
         if len(out) < k:
             seen = set(head)
             depth = len(self.catalog) if allowed is not None else k + len(head)
