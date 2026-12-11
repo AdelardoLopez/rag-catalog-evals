@@ -183,3 +183,24 @@ def test_code_questions_fill_context_with_described_product():
     r = ParsedRetriever(BM25Retriever([p["sku"] for p in CAT], [p["description"] for p in CAT]), CAT, P())
     got = [s for s, _ in r.search("What is the stock SKU-1023(WL)50ft?", 5)]
     assert got[0] == "CMX-1023" and all(BY[s]["length_ft"] == 50 for s in got[1:])
+
+
+def test_type_mismatch_needs_type_words_in_the_question():
+    from rag.generate import build_prompt, describes_a_type
+    assert describes_a_type("What is the price SKU-1022(WL)100ft?")
+    assert not describes_a_type("I'd like to order CMX-1326, how many come in a pack?")
+    hallucinated = {"parsed": {"skus": ["CMX-1326"], "color": None, "size_value": None, "size_unit": None,
+                               "category": "Cable Ties"}, "info": {}}
+    prompt, beh, prefix = build_prompt("I'd like to order CMX-1326, how many come in a pack?", [BY["CMX-1326"]], hallucinated, BY)
+    assert prefix == "" and beh == "answer" and "CMX-1326" in prompt
+
+
+def test_attr_ignores_deterministic_prefix_and_counts_for_pass():
+    out = {"behavior": "answer", "skus": ["CMX-1022"], "deterministic_prefix": "Product code CMX-1022 is: X ($23.78, in stock).",
+           "answer": "Product code CMX-1022 is: X ($23.78, in stock). Split loom 0.375 in, 100 ft, $4.71."}
+    qq = {"question": "price SKU-1022 (WL) 100ft?", "expected_behavior": "answer", "expected_skus": ["CMX-1022"]}
+    prods = [BY["CMX-1022"], BY["CMX-1096"]]
+    assert grade(qq, out, prods, KNOWN, BY)["attr_consistent"]
+    bad = {"behavior": "answer", "skus": ["CMX-1238"], "answer": "CMX-1238 is rated up to 135°C."}
+    q2 = {"question": "red heat shrink 1/16 at least 135°C", "expected_behavior": "answer", "expected_skus": ["CMX-1238"]}
+    assert not grade(q2, bad, [BY["CMX-1238"]], KNOWN, BY)["pass"]

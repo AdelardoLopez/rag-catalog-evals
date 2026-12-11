@@ -10,7 +10,7 @@
 - consistent: clarify pregunta; respond nombra un producto.
 - Un rechazo con alternativa esperada (talla o color inexistente con productos cercanos) exige
   nombrar al menos uno de esos productos (sku_hit).
-- attr_consistent (informativo, no cuenta para pass todavía): en una frase que nombra UN solo SKU,
+- attr_consistent (cuenta para pass desde que detectó R05, R09 y R34, respuestas falsas con PASS): en una frase que nombra UN solo SKU,
   cada número debe ser un atributo de ese producto (o su conversión). Detecta lo que grounded no
   ve: "CMX-1238 is rated up to 135°C" (aguanta 110; el 135 venía de la pregunta) o "10 ft split
   loom: CMX-1098" (mide 100 ft).
@@ -123,7 +123,9 @@ def grade(q, out, products, known_skus, catalog=None):
          "sku_hit": None, "sku_precision": None,
          "invented_skus": [s for s in rec if s not in known_skus] + bad_skus, "ungrounded_numbers": bad_nums}
     g["grounded"] = not g["invented_skus"] and not bad_nums
-    g["attribute_errors"] = attribute_errors(answer, catalog) if catalog else []
+    # La frase determinista (prefijo) la escribe el código: se excluye y no se hereda su SKU.
+    checked = answer[len(out.get("deterministic_prefix", "")):] if out.get("deterministic_prefix") else answer
+    g["attribute_errors"] = attribute_errors(checked, catalog) if catalog else []
     g["attr_consistent"] = not g["attribute_errors"] if catalog else None
     if GROUP.get(exp_beh) in ("respond", "refuse") and expected:
         g["sku_hit"] = any(s in expected for s in rec) or any(s in expected for s in map(_norm_sku, SKU_RE.findall(answer)))
@@ -135,5 +137,5 @@ def grade(q, out, products, known_skus, catalog=None):
     else:
         g["consistent"] = True
     g["pass"] = (g["behavior_ok"] and g["grounded"] and g["consistent"] and g["language_ok"]
-                 and g["sku_hit"] is not False)
+                 and g["sku_hit"] is not False and g["attr_consistent"] is not False)
     return g

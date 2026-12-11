@@ -114,6 +114,8 @@ def main():
                 why.append("ningún SKU correcto")
             if not r["language_ok"]:
                 why.append("idioma incorrecto")
+            if r.get("attr_consistent") is False:
+                why.append(f"número en el producto equivocado {r['attribute_errors']}")
             if not r.get("consistent", True):
                 why.append("texto incoherente con el comportamiento")
             print(f"  {r['id']} [{r['category']}] {'; '.join(why)}\n     Q: {r['question'][:90]}\n"
@@ -121,7 +123,7 @@ def main():
 
     attr = [r for r in rows if r.get("attribute_errors")]
     if attr:
-        print("\nNúmeros atribuidos al producto equivocado (grader informativo, revisar):")
+        print("\nNúmeros atribuidos al producto equivocado (attr):")
         for r in attr:
             print(f"  {r['id']} {r['attribute_errors']}\n     A: {r['output'].get('answer', '')[:200]}")
 

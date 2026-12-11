@@ -188,6 +188,8 @@ Fix (g4, reported separately because v3 is no longer independent after it):
 
 Follow-up: the ft fix lived in the structured filter, which was skipped for questions with a product code, so W09/W10 kept their stale context (all answers came from the cache). Now the context is filled with the product the customer *describes* even when they also give a code. The attr grader also learned to follow the previous sentence ("It is rated up to 135°C") and to skip negations ("we don't have CMX-1003 in 4 km").
 
+The attr grader then caught a **regression hidden by PASS 0.98**: for "I'd like to order CMX-1326, how many come in a pack?" the answer talked about "packs of 500 cable ties" (CMX-1326 is heat shrink, pack of 1). The parser had invented a category for a code-only question, and the g5 mismatch rule hid the code from the LLM. Fix: the mismatch rule only fires if the customer's text names a product type. With 3 true positives (R05, R09, R34) and its one false positive fixed, **attr_consistent now counts toward PASS**.
+
 Known limitation: global claims ("the longest we offer is 10 ft", when 100 ft exists) are faithful to a top-5 context but false for the catalog. Neither grader can catch them; only a structured query over the whole catalog can.
 
 Generation prompt `g1` was written after the "3 km" finding, so held-outs v1/v2 are not independent for it. A held-out v3 will give the final generation number.

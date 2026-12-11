@@ -54,6 +54,20 @@ def _catalog(known):
     return known if isinstance(known, dict) else {}
 
 
+# Palabras con las que un cliente nombra un tipo de producto. La regla de "describe otro producto"
+# solo salta si la pregunta (sin el código) contiene alguna: en R05/R09 el parser se inventó
+# "Cable Ties" para preguntas que solo traían un código y la respuesta habló de otro producto.
+TYPE_WORDS = re.compile(
+    r"\b(zip\s*ties?|cable\s*ties?|tie\s*wraps?|bridas?|wl|wire\s*loom|loom|split|corrugated|sleev\w*|"
+    r"funda|heat\s*shrink|heatshrink|termo\w*|cord\s*covers?|raceways?|protector\w*|cubrecables|canaleta|"
+    r"duct\w*|grommets?|velcro|hook\s*(and|&)\s*loop|straps?|barricad\w*|tubing|tubo)\b", re.IGNORECASE)
+
+
+def describes_a_type(question):
+    from rag.skus import CODE_IN_TEXT
+    return bool(TYPE_WORDS.search(CODE_IN_TEXT.sub(" ", question or "")))
+
+
 def code_conflicts(parsed, found, catalog):
     """Diferencias entre lo que pide el cliente y el producto del código que da (held-out v3):
     color o talla que ese producto no tiene (ni sus variantes), o una descripción de otro tipo."""
@@ -73,7 +87,7 @@ def code_conflicts(parsed, found, catalog):
             if abs(p[field] - asked) / max(asked, 1e-9) > SIZE_TOLERANCE:
                 out["size"] = f"{c} is {p[field]:g} {field.split('_')[-1]}; the customer asked for {size:g} {unit}"
         cat = parsed.get("category")
-        if cat and cat != p["category"]:
+        if cat and cat != p["category"] and parsed.get("_describes_type", True):
             out["type"] = (f"the customer described a {cat}, but {c} is a {p['name']}. Say what {c} actually is, "
                            f"then offer {cat} options if listed")
     return out
@@ -188,6 +202,8 @@ def code_fact(code, p, lang):
 def build_prompt(question, products, parse, known_skus):
     """Devuelve (prompt, comportamiento_forzado, prefijo_determinista)."""
     from rag.skus import CODE_IN_TEXT
+    if parse:
+        parse = {**parse, "parsed": {**(parse.get("parsed") or {}), "_describes_type": describes_a_type(question)}}
     beh, why = decide_behavior(parse, known_skus)
     lang = detect_lang(question)
     prefix = ""
