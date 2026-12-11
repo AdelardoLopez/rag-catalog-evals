@@ -22,10 +22,10 @@ flowchart LR
     P --> S[Sanitizer<br/>drop invented SKUs and sizes]
     S --> F[Structured filters<br/>category · color · size + units · superlatives]
     F --> R[Hybrid retrieval<br/>BM25 + embeddings, RRF]
-    S --> D{Decision in code<br/>code exists? size/color available?}
+    S --> D{Decision in code<br/>code exists · size or color available}
     R --> G[LLM writes the reply<br/>top-5 products + signals]
     D --> G
-    D --> X[Deterministic facts<br/>"Product code X is ..."]
+    D --> X[Deterministic facts<br/>what a product code is]
     G --> A[Answer + behavior + SKUs]
     X --> A
 ```
